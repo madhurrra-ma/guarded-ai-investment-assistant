@@ -58,7 +58,10 @@ From `backend`, with the environment active:
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000>. To use the terminal instead, run `python -m app.cli`.
+Open <http://127.0.0.1:8000> and choose **Create a user**. The first user gets the account that setup made. Every
+other user gets a new demo account of their own. After that, you can also use the terminal: `python -m app.cli`.
+
+There is no way to recover a forgotten password. `python -m app.setup` deletes all users and starts over.
 
 | Try | What should happen |
 | --- | --- |
@@ -95,6 +98,7 @@ never report them as model results.
 | --- | --- |
 | `backend/app/ai` | Prompts, the JSON schema and the only code that talks to Ollama |
 | `backend/app/policy` | The policy engine, the grounding check and the risk warnings |
+| `backend/app/login.py` | Passwords, sessions, sign up and sign in |
 | `backend/app/settings.py` | Limits, allow-lists and the permission to execute |
 | `backend/app/history.py` | Balances before and after each transaction, and the checks behind it |
 | `backend/app/txn` | Pricing, approval, signing and execution |

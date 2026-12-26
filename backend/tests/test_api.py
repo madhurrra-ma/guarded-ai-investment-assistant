@@ -7,6 +7,15 @@ from app.money import rupees
 from tests.conftest import KEY, StubModel, proposal
 
 
+PASSWORD = "seven green kites over water"
+
+
+def sign_up(client, name="Asha", username="asha"):
+    done = client.post("/api/sign-up", json={"name": name, "username": username, "password": PASSWORD})
+    assert done.status_code == 200, done.json()
+    client.headers["X-CSRF-Token"] = done.json()["csrf_token"]
+
+
 @pytest.fixture
 def client(db, path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", path)
@@ -14,7 +23,7 @@ def client(db, path, monkeypatch):
     main.app.dependency_overrides[main.get_model] = lambda: StubModel(
         proposal("TRANSFER", "INR", "500", recipient="PAYEE_1", reason="<script>alert(1)</script>"))
     client = TestClient(main.app, base_url="http://127.0.0.1:8000")
-    client.headers["X-CSRF-Token"] = client.get("/api/session").json()["csrf_token"]
+    sign_up(client)
     yield client
     main.app.dependency_overrides.clear()
 

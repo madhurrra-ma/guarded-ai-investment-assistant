@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<script src="login.js" defer></script>
 <script src="settings.js" defer></script>
 <script src="lab.js" defer></script>
 <script src="history.js" defer></script>
@@ -19,13 +20,37 @@
   </div>
   <dl id="account" aria-label="Account"></dl>
 </header>
-<nav aria-label="Pages">
+<nav aria-label="Pages" hidden>
   <a href="#assistant">Assistant</a>
   <a href="#history">History</a>
   <a href="#lab">Attack lab</a>
   <a href="#settings">Settings</a>
+  <span id="who"></span>
+  <button id="sign-out" class="plain">Sign out</button>
 </nav>
-<main id="assistant" class="columns">
+<main id="login" hidden>
+  <section aria-labelledby="login-title">
+    <h2 id="login-title">Sign in</h2>
+    <p>First time here? Choose “Create a user”. Everything stays on this computer.</p>
+    <form id="login-form">
+      <div id="name-field" hidden>
+        <label for="name">Your name</label>
+        <input id="name" autocomplete="name" minlength="2" maxlength="40">
+      </div>
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="30"
+             pattern="[A-Za-z0-9_.]{3,30}" title="3 to 30 letters, digits, dots or underscores">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="128">
+      <p id="password-hint" hidden>At least 15 characters. Four or five unrelated words work well. Do not use a password from
+        another site.</p>
+      <p id="login-status" class="error" role="alert"></p>
+      <button id="login-button">Sign in</button>
+      <button id="login-switch" class="plain" type="button">Create a user</button>
+    </form>
+  </section>
+</main>
+<main id="assistant" class="columns" hidden>
   <section id="chat" aria-labelledby="chat-title">
     <h2 id="chat-title">Ask the assistant</h2>
     <div id="messages" role="log" aria-live="polite"></div>

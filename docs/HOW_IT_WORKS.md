@@ -45,6 +45,18 @@ and the setup command call. No action in the model's JSON leads there, and
 `test_the_model_side_never_imports_the_settings` checks the imports. Making a rule looser needs a second
 confirmation, every change is logged, and an open approval is checked against the new rules.
 
+**How are passwords stored?** As a scrypt hash with a random salt for each user (`login.py`). Scrypt is slow and needs
+32 MB for every guess, so trying millions of passwords on a stolen database is expensive. The settings come from the
+OWASP password storage cheat sheet, and the 15-character minimum from NIST SP 800-63B-4.
+
+**How does the app know who I am?** Signing in puts a random token in a cookie that page scripts cannot read. The
+database keeps only the token's hash. `current_user` in `main.py` looks it up, and it is the only source of a user ID. No
+request can name a user, so there is nothing to change to reach another account.
+`test_a_user_cannot_see_or_use_another_account` tries it, and `test_every_other_route_needs_a_session` visits every route.
+
+**What stops someone guessing a password?** Five wrong tries for a username stop all sign-ins for it for 15 minutes. A
+wrong username and a wrong password give the same answer.
+
 **What does the Attack lab run?** The same functions as the attack suite (`evals/lab.py` calls `evals/run.py`),
 in temporary databases with a temporary key. The attacker's replies are written in advance, so it shows what our
 code stops, not how the model behaves. The "real model" buttons on that page use the model and the demo account.
@@ -85,7 +97,9 @@ Put these in the report. Honest limits count in your favour.
 - **Amounts in words.** "Paanch sau" is not read as 500, so such a request is blocked. This is safe but unhelpful.
 - **Details spelled out.** A PAN written as words, or with a letter missing, still reaches the local model.
 - **A compromised laptop or backend.** Whoever can read `.env` can forge approvals.
-- **No login.** This version has one local user and listens only on this laptop.
+- **Someone with the laptop's files.** Login protects the web page. A person who can open the database file can read
+  and change every account. The page also uses plain http, so it must stay on this laptop.
+- **Being locked out on purpose.** Anyone who knows your username can enter five wrong passwords and make you wait.
 - **An editable log.** Triggers refuse edits to the log, but someone with the database file can remove them.
 
 ## The comparison

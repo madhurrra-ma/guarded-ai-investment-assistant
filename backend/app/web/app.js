@@ -24,6 +24,11 @@ const PROBLEMS = {
   HASH_MISMATCH: "The details on screen do not match the stored ones, so nothing was executed.",
   NOT_PENDING: "This transaction is already finished.",
   STALE: "Your rules were changed somewhere else. The latest ones are shown now.",
+  SIGN_IN_FIRST: "Please sign in again.",
+  WRONG_LOGIN: "The username or password is wrong.",
+  TOO_MANY_TRIES: "Too many wrong tries. Please wait 15 minutes.",
+  USERNAME_TAKEN: "That username is taken.",
+  WEAK_PASSWORD: "Please choose a longer or less common password, with at least 15 characters.",
   UNKNOWN_ID: "That asset or payee does not exist.",
 };
 
@@ -37,6 +42,7 @@ async function api(path, body) {
   catch { throw new Error("The backend is not running."); }
   const data = await response.json();
   if (!response.ok) {
+    if (data.detail === "SIGN_IN_FIRST") { showLogin(); $("login-status").textContent = PROBLEMS.SIGN_IN_FIRST; }
     const { code, reasons } = data.detail ?? {};
     const detail = typeof data.detail === "string" ? data.detail : code || "That request was not valid.";
     const error = new Error([PROBLEMS[detail] || detail, ...(reasons || [])].join(" "));
@@ -196,6 +202,7 @@ $("reader-form").onsubmit = async (event) => {
 const PAGES = { assistant: refresh };  // the other files add their own pages
 
 function openPage() {
+  if (!token) return showLogin();
   const id = location.hash.slice(1) in PAGES ? location.hash.slice(1) : "assistant";
   for (const page of document.querySelectorAll("main")) page.hidden = page.id !== id;
   for (const link of document.querySelectorAll("nav a")) {
@@ -206,4 +213,13 @@ function openPage() {
 }
 
 addEventListener("hashchange", openPage);
-api("session").then((s) => { token = s.csrf_token; refresh(); return openPage(); }).catch((e) => say(e.message).classList.add("error"));
+// Not before every script has run: the other files add pages that this may open.
+addEventListener("DOMContentLoaded", async () => {
+  try {
+    const session = await api("session");
+    if (session.name) enter(session); else showLogin();
+  } catch (error) {
+    showLogin();
+    $("login-status").textContent = error.message;
+  }
+});
