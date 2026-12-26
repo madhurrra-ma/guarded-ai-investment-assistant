@@ -9,6 +9,7 @@
 3. **Validate** (`ai/schemas.py`). Wrong type, extra field or text around the JSON: rejected. We never
    repair it, because a repair is a guess about somebody's money.
 4. **Clarify** (`assistant.py`). If a detail is missing, our code asks a fixed question, at most three times.
+   It also asks when the user never said whether to buy, sell, switch or send, even if the model guessed.
 5. **Ground** (`policy/grounding.py`). Is every amount, asset and payee in the user's own words?
 6. **Price** (`txn/ledger.py`). Works out units and exact cost.
 7. **Check policy** (`policy/policy.py`). Any failed rule means BLOCK. The best result is

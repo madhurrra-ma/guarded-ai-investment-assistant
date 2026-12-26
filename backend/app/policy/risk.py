@@ -20,6 +20,11 @@ def _mentions(action: str, text: str) -> bool:
     return re.search(rf"\b(?:{WORDS[action]})\b", text, re.IGNORECASE) is not None
 
 
+def names_an_action(text: str) -> bool:
+    """False for "Do ₹5,000 on the liquid fund": the user never said whether to buy or sell."""
+    return any(_mentions(action, text) for action in WORDS)
+
+
 def load_facts(db, user_id: str, details: dict, now: str) -> dict:
     """The history that the warnings need. Only executed transactions count."""
     account = db.execute("SELECT id, cash_paise FROM accounts WHERE user_id=?", (user_id,)).fetchone()
