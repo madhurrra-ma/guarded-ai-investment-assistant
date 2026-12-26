@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config, db as database, main
+from app import config, db as database, main, setup
 from app.ai.client import OllamaModel
 from tests.conftest import KEY, StubModel, proposal
 
@@ -68,3 +68,43 @@ def test_the_page_is_served_with_a_strict_content_policy(client):
     page = client.get("/")
     assert page.status_code == 200 and "default-src 'self'" in page.headers["Content-Security-Policy"]
     assert "innerHTML" not in client.get("/app.js").text
+
+
+def expire_execute(db):
+    db.execute("UPDATE permissions SET expires_at='2020-01-01T00:00:00Z' WHERE capability='EXECUTE'")
+
+
+def test_an_expired_permission_is_explained_before_and_after_approval(client, db):
+    expire_execute(db)
+    reply = ask(client)
+    assert reply["kind"] == "pending" and "app.setup --renew" in reply["warnings"][0]
+    txn = reply["transaction"]
+    refused = client.post(f"/api/transactions/{txn['id']}/approve", json={"details_hash": txn["details_hash"]})
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == {"code": "POLICY_BLOCKED", "reasons": reply["warnings"]}
+    assert client.get("/api/account").json()["cash_paise"] == 1_00_000_00
+    assert client.get("/api/audit").json()[0]["data"] == {"code": "POLICY_BLOCKED", "rules_failed": ["PERM_EXECUTE"]}
+    stored = db.execute("SELECT decision FROM policy_evaluations WHERE transaction_id=? AND stage='EXECUTE'",
+                        (txn["id"],)).fetchall()
+    assert [r["decision"] for r in stored] == ["BLOCK"]
+
+
+def test_renewing_while_the_approval_is_open_lets_it_execute(client, db):
+    expire_execute(db)
+    txn = ask(client)["transaction"]
+    setup.renew()
+    done = client.post(f"/api/transactions/{txn['id']}/approve", json={"details_hash": txn["details_hash"]})
+    assert done.status_code == 200 and done.json()["status"] == "EXECUTED"
+    assert ask(client)["warnings"] == []
+
+
+def test_a_limit_lowered_after_the_request_is_named(client, db):
+    txn = ask(client)["transaction"]
+    db.execute("UPDATE spending_limits SET per_txn_paise=10000")
+    refused = client.post(f"/api/transactions/{txn['id']}/approve", json={"details_hash": txn["details_hash"]})
+    assert refused.json()["detail"]["reasons"] == ["₹500 is over your ₹100 per-transaction limit."]
+
+
+def test_a_revoked_permission_does_not_suggest_renewing(client, db):
+    db.execute("UPDATE permissions SET revoked_at='2020-01-01T00:00:00Z' WHERE capability='EXECUTE'")
+    assert ask(client)["warnings"] == ["You have no active EXECUTE permission for TRANSFER."]

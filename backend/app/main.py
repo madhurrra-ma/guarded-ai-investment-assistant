@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app import config, db as database
 from app.ai.client import ModelUnavailable, OllamaModel
 from app.assistant import Conversations, chat
+from app.policy.policy import reasons
 from app.reader import read_document
 from app.txn.approve import approve, close
 from app.txn.core import Refused
@@ -128,7 +129,10 @@ def post_approve(txn_id: str, body: ApproveBody, db=Depends(get_db)):
         approve(db, key, config.USER_ID, txn_id, body.details_hash)
         execute(db, key, config.USER_ID, txn_id)
     except Refused as refusal:
-        raise HTTPException(STATUS_CODES.get(refusal.code, 409), refusal.code)
+        detail = refusal.code
+        if refusal.evaluation:
+            detail = {"code": refusal.code, "reasons": reasons(refusal.evaluation)}
+        raise HTTPException(STATUS_CODES.get(refusal.code, 409), detail)
     return show(db, config.USER_ID, txn_id)
 
 

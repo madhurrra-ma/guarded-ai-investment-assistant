@@ -5,11 +5,15 @@ import json
 
 
 class Refused(Exception):
-    """Raised with an error code when a transaction may not continue."""
+    """Raised with an error code when a transaction may not continue.
 
-    @property
-    def code(self) -> str:
-        return self.args[0]
+    evaluation: the failed policy check, when the code is POLICY_BLOCKED.
+    """
+
+    def __init__(self, code: str, evaluation: dict | None = None):
+        super().__init__(code)
+        self.code = code
+        self.evaluation = evaluation
 
 
 def canonical(details: dict) -> str:

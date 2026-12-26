@@ -10,7 +10,7 @@ from app.policy.grounding import find_ungrounded
 from app.policy.policy import reasons
 from app.privacy.redact import payee_refs, redact
 from app.txn.core import Refused
-from app.txn.prepare import prepare
+from app.txn.prepare import execution_warnings, prepare
 from app.txn.view import show
 
 MAX_QUESTIONS = 3
@@ -116,4 +116,5 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
     transaction = show(db, user_id, txn_id)
     if evaluation["decision"] == "BLOCK":
         return {"kind": "blocked", "reasons": reasons(evaluation), "transaction": transaction}
-    return {"kind": "pending", "transaction": transaction, "assistant_note": proposal.reason}
+    return {"kind": "pending", "transaction": transaction, "assistant_note": proposal.reason,
+            "warnings": execution_warnings(db, user_id, transaction["details"])}

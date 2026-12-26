@@ -8,6 +8,7 @@ from app import config, db as database
 from app.ai.client import ModelUnavailable, OllamaModel
 from app.assistant import Conversations, chat
 from app.money import rupees
+from app.policy.policy import reasons
 from app.txn.approve import approve, close
 from app.txn.core import Refused
 from app.txn.execute import execute
@@ -31,6 +32,8 @@ def handle(db, model, conversations, text, conversation_id, ask=input):
         for row in txn["summary"]:
             print(f"  {row['label'] + ':':<15}{row['value']}")
         print(f"  Assistant's note (not verified): {reply['assistant_note']}\n")
+        for warning in reply["warnings"]:
+            print("  This cannot be executed yet:", warning)
         if ask("Type 'approve' to execute, anything else to reject: ").strip().lower() != "approve":
             close(db, config.USER_ID, txn["id"], "REJECTED")
             print("Rejected. Nothing changed.")
@@ -41,6 +44,8 @@ def handle(db, model, conversations, text, conversation_id, ask=input):
             execute(db, key, config.USER_ID, txn["id"])
         except Refused as refusal:
             print("Refused:", refusal.code)
+            for reason in reasons(refusal.evaluation) if refusal.evaluation else []:
+                print("  -", reason)
             return None
         cash = db.execute("SELECT cash_paise FROM accounts WHERE user_id=?", (config.USER_ID,)).fetchone()[0]
         print("Executed. Cash is now", rupees(cash))

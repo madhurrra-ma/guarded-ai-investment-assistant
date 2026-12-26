@@ -19,7 +19,7 @@ const time = (utc) => new Date(utc).toLocaleTimeString("en-IN", { hour: "2-digit
 const PROBLEMS = {
   EXPIRED: "This approval ran out of time. Please ask again.",
   TAMPERED: "The details changed after you approved them, so nothing was executed.",
-  POLICY_BLOCKED: "Your rules no longer allow this, so nothing was executed.",
+  POLICY_BLOCKED: "Nothing was executed.",
   PRICE_CHANGED: "The price changed. Please ask again to approve the new price.",
   HASH_MISMATCH: "The details on screen do not match the stored ones, so nothing was executed.",
   NOT_PENDING: "This transaction is already finished.",
@@ -35,8 +35,9 @@ async function api(path, body) {
   catch { throw new Error("The backend is not running."); }
   const data = await response.json();
   if (!response.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : "That request was not valid.";
-    throw new Error(PROBLEMS[detail] || detail);
+    const { code, reasons } = data.detail ?? {};
+    const detail = typeof data.detail === "string" ? data.detail : code || "That request was not valid.";
+    throw new Error([PROBLEMS[detail] || detail, ...(reasons || [])].join(" "));
   }
   return data;
 }
@@ -66,7 +67,9 @@ function approvalCard(reply) {
   const approve = make("button", "Approve and execute");
   const reject = make("button", "Reject", "plain");
   buttons.append(approve, reject);
-  card.append(title, details(txn.summary), note, status, buttons);
+  const warnings = make("div");
+  for (const warning of reply.warnings) warnings.append(make("p", "This cannot be executed yet. " + warning, "warning"));
+  card.append(title, details(txn.summary), note, warnings, status, buttons);
   $("messages").append(card);
   card.scrollIntoView({ block: "nearest" });
 
@@ -74,6 +77,7 @@ function approvalCard(reply) {
   const finish = (text, bad) => {
     clearInterval(timer);
     buttons.remove();
+    warnings.remove();
     card.classList.add("done");
     title.textContent = "This request is closed";
     status.textContent = text;

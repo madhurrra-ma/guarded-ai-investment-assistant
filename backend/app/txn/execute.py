@@ -3,7 +3,7 @@ import json
 
 from app import audit, clock
 from app.policy.context import load_context
-from app.policy.policy import evaluate
+from app.policy.policy import evaluate, failed_rules
 from app.txn import ledger
 from app.txn.core import Refused, digest, sign
 from app.txn.prepare import save_evaluation
@@ -29,7 +29,7 @@ def execute(db, key: bytes, user_id: str, txn_id: str, now=None) -> None:
         ledger.check_prices(db, details)
         result = evaluate(details, load_context(db, user_id, details, now), "EXECUTE")
         if result["decision"] != "ALLOW_WITH_APPROVAL":
-            raise Refused("POLICY_BLOCKED")
+            raise Refused("POLICY_BLOCKED", result)
         save_evaluation(db, txn_id, "EXECUTE", result, now)
         db.execute("UPDATE approvals SET used_at=? WHERE id=?", (now, a["id"]))
         ledger.apply(db, user_id, details)
@@ -38,16 +38,20 @@ def execute(db, key: bytes, user_id: str, txn_id: str, now=None) -> None:
         db.execute("COMMIT")
     except Exception as error:
         db.execute("ROLLBACK")
-        _record_refusal(db, user_id, txn_id, error)
+        _record_refusal(db, user_id, txn_id, error, now)
         raise
 
 
-def _record_refusal(db, user_id, txn_id, error) -> None:
+def _record_refusal(db, user_id, txn_id, error, now) -> None:
     """Runs after the rollback, so the evidence is kept."""
     code = error.code if isinstance(error, Refused) else "INTERNAL"
     if code != "NOT_APPROVED":
         status = "EXPIRED" if code == "EXPIRED" else "FAILED"
         db.execute("UPDATE transactions SET status=? WHERE id=? AND user_id=? AND status='APPROVED'",
                    (status, txn_id, user_id))
+    data = {"code": code}
+    if code == "POLICY_BLOCKED":
+        save_evaluation(db, txn_id, "EXECUTE", error.evaluation, now)
+        data["rules_failed"] = failed_rules(error.evaluation)
     audit.record(db, user_id, "EXECUTION_REFUSED", "ALERT" if code in ("TAMPERED", "NOT_APPROVED") else "WARN",
-                 txn_id, code=code)
+                 txn_id, **data)

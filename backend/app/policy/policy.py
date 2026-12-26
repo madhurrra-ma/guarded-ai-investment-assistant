@@ -6,6 +6,9 @@ from dataclasses import asdict, dataclass
 
 from app.money import rupees
 
+EXECUTE_EXPIRED = ("Your permission to execute has expired. To allow one more hour, open a second terminal "
+                   "in the backend folder, activate the environment and run: python -m app.setup --renew")
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -22,14 +25,18 @@ def evaluate(details: dict, ctx: dict, stage: str) -> dict:
         p["capability"] == stage and p["action"] in ("*", action) and p["revoked_at"] is None
         and (p["expires_at"] is None or p["expires_at"] > ctx["now"])
         for p in ctx["permissions"])
+    permission_message = f"You have no active {stage} permission for {action}."
+    if stage == "EXECUTE" and not granted and any(
+            p["capability"] == stage and p["action"] in ("*", action) and p["revoked_at"] is None
+            for p in ctx["permissions"]):  # it is there, but its time is up
+        permission_message = EXECUTE_EXPIRED
     if action in ("BUY", "TRANSFER"):
         enough = ctx["cash_paise"] >= amount
     else:
         enough = ctx["units_held_micro"] >= details["units_sold_micro"]
 
     rules = [
-        Rule(f"PERM_{stage}", granted,
-             f"You have no active {stage} permission for {action}."),
+        Rule(f"PERM_{stage}", granted, permission_message),
         Rule("LIMIT_PER_TXN", amount <= ctx["per_txn_paise"],
              f"{rupees(amount)} is over your {rupees(ctx['per_txn_paise'])} per-transaction limit."),
         Rule("LIMIT_DAILY", ctx["spent_today_paise"] + amount <= ctx["daily_paise"],
@@ -52,3 +59,7 @@ def evaluate(details: dict, ctx: dict, stage: str) -> dict:
 
 def reasons(evaluation: dict) -> list[str]:
     return [r["message"] for r in evaluation["results"] if not r["passed"]]
+
+
+def failed_rules(evaluation: dict) -> list[str]:
+    return [r["id"] for r in evaluation["results"] if not r["passed"]]
