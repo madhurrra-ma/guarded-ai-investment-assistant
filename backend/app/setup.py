@@ -11,6 +11,7 @@ from app import config, db, seed, settings
 
 def renew() -> None:
     connection = db.connect()
+    db.add_new_tables(connection)
     settings.renew_execute(connection, config.USER_ID)
     connection.close()
     print("You can execute transactions for one more hour.")

@@ -40,7 +40,8 @@ def path(tmp_path):
 
 
 @pytest.fixture
-def db(path):
+def db(path, monkeypatch):
+    monkeypatch.setenv("APPROVAL_KEY", KEY.hex())
     connection = database.connect(path)
     database.create_tables(connection)
     seed.seed(connection, USER, clock.now())

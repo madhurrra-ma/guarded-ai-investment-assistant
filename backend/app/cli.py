@@ -63,7 +63,7 @@ def main() -> None:
     if not config.DB_PATH.exists():
         sys.exit("No database yet. Run: python -m app.setup")
     db, model, conversations, open_id = database.connect(), OllamaModel(), Conversations(), None
-    database.add_login_tables(db)
+    database.add_new_tables(db)
     try:
         token = login.sign_in(db, input("Username: ").strip(), getpass("Password: "))
     except login.LoginError as error:
