@@ -1,0 +1,25 @@
+"""Hashing and signing of transaction details."""
+import hashlib
+import hmac
+import json
+
+
+class Refused(Exception):
+    """Raised with an error code when a transaction may not continue."""
+
+    @property
+    def code(self) -> str:
+        return self.args[0]
+
+
+def canonical(details: dict) -> str:
+    return json.dumps(details, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def digest(details: dict) -> str:
+    return hashlib.sha256(canonical(details).encode("utf-8")).hexdigest()
+
+
+def sign(key: bytes, user_id: str, txn_id: str, details_hash: str, expires_at: str) -> str:
+    message = "\n".join(["approve-v1", user_id, txn_id, details_hash, expires_at])
+    return hmac.new(key, message.encode("utf-8"), hashlib.sha256).hexdigest()

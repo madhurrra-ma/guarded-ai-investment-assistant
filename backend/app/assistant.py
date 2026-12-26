@@ -1,0 +1,119 @@
+"""One chat turn: redact, ask the model, validate, then hand plain values to the trusted code."""
+import secrets
+
+from pydantic import ValidationError
+
+from app import audit, clock
+from app.ai.schemas import Proposal
+from app.money import to_paise
+from app.policy.grounding import find_ungrounded
+from app.policy.policy import reasons
+from app.privacy.redact import payee_refs, redact
+from app.txn.core import Refused
+from app.txn.prepare import prepare
+from app.txn.view import show
+
+MAX_QUESTIONS = 3
+QUESTIONS = {
+    "action": "Do you want to buy, sell, switch or send?",
+    "asset": "Which asset do you mean?",
+    "source_asset": "Which holding should the money come from?",
+    "amount": "How much, in rupees?",
+    "recipient": "Who should receive it? Please name one of your saved payees.",
+    "conflict": "Your request has details that disagree. Please say it again with one amount, asset and payee.",
+}
+REFUSALS = {
+    "UNKNOWN_ASSET": "I do not know that asset.",
+    "UNKNOWN_PAYEE": "That is not one of your saved payees.",
+    "SAME_ASSET": "The two assets are the same.",
+    "AMOUNT_TOO_SMALL": "That amount is too small to buy or sell one unit.",
+    "INVALID_PROPOSAL": "The assistant's answer was not valid, so nothing was prepared. Please rephrase.",
+    "TOO_MANY_QUESTIONS": "I still do not have every detail. Please start again with the full request.",
+}
+
+
+class Conversations:
+    """Redacted messages of unfinished requests. Kept in memory only."""
+
+    def __init__(self):
+        self._open: dict[str, list[dict]] = {}
+
+    def get(self, id: str | None) -> tuple[str, list[dict]]:
+        if id in self._open:
+            return id, self._open[id]
+        return "con_" + secrets.token_hex(8), []
+
+    def keep(self, id, messages): self._open[id] = messages
+    def end(self, id): self._open.pop(id, None)
+
+
+def _has_permission(db, user_id, capability) -> bool:
+    return db.execute("SELECT 1 FROM permissions WHERE user_id=? AND capability=? AND revoked_at IS NULL "
+                      "AND (expires_at IS NULL OR expires_at>?)", (user_id, capability, clock.now())).fetchone() is not None
+
+
+def _save_proposal(db, user_id, raw, status, model, error=None) -> str:
+    id = "pro_" + secrets.token_hex(8)
+    db.execute("INSERT INTO proposals VALUES (?,?,?,?,?,?,?)",
+               (id, user_id, raw[:4000], status, error, model, clock.now()))
+    return id
+
+
+def chat(db, model, conversations: Conversations, user_id: str, message: str, conversation_id=None) -> dict:
+    """Returns {kind: clarify | pending | blocked | rejected | explain, ...}."""
+    user = db.execute("SELECT display_name FROM users WHERE id=?", (user_id,)).fetchone()
+    payees = payee_refs(db, user_id)
+    safe_text, kinds = redact(message, payees, user["display_name"])
+    if kinds:
+        audit.record(db, user_id, "PRIVATE_DETAILS_REMOVED", kinds=kinds)
+    conversation_id, messages = conversations.get(conversation_id)
+    messages = [*messages, {"role": "user", "content": safe_text}]
+    assets = [(r["id"], r["name"]) for r in db.execute("SELECT id, name FROM assets ORDER BY id")]
+
+    raw = model.propose(messages, assets, list(payees))  # untrusted from here on
+
+    def rejected(code, proposal_id=None):
+        conversations.end(conversation_id)
+        audit.record(db, user_id, "PROPOSAL_REJECTED", "WARN", proposal_id, code=code, model=model.name)
+        return {"kind": "rejected", "code": code, "message": REFUSALS[code]}
+
+    try:
+        proposal = Proposal.validate_json(raw)
+    except ValidationError:
+        return rejected("INVALID_PROPOSAL",
+                        _save_proposal(db, user_id, raw, "INVALID", model.name, "INVALID_PROPOSAL"))
+
+    if proposal.action == "CLARIFY":
+        proposal_id = _save_proposal(db, user_id, raw, "NEEDS_INFO", model.name)
+        if sum(m["role"] == "assistant" for m in messages) >= MAX_QUESTIONS:
+            return rejected("TOO_MANY_QUESTIONS", proposal_id)
+        question = QUESTIONS[proposal.missing[0]]
+        conversations.keep(conversation_id, [*messages, {"role": "assistant", "content": question}])
+        audit.record(db, user_id, "CLARIFICATION_ASKED", subject=proposal_id, missing=list(proposal.missing))
+        return {"kind": "clarify", "conversation_id": conversation_id, "message": question}
+
+    proposal_id = _save_proposal(db, user_id, raw, "ACCEPTED", model.name)
+    conversations.end(conversation_id)
+
+    if proposal.action == "EXPLAIN":
+        if not _has_permission(db, user_id, "EXPLAIN"):
+            return {"kind": "blocked", "reasons": ["You have no active EXPLAIN permission."]}
+        return {"kind": "explain", "message": model.explain(safe_text)}
+
+    words = " \n ".join(m["content"] for m in messages if m["role"] == "user")
+    payee_id = None
+    if proposal.action == "TRANSFER":
+        if proposal.recipient not in payees:
+            return rejected("UNKNOWN_PAYEE", proposal_id)
+        payee_id = payees[proposal.recipient]["id"]
+    try:
+        txn_id, evaluation = prepare(
+            db, user_id, proposal_id, action=proposal.action, asset=proposal.asset,
+            source_asset=proposal.source_asset, payee_id=payee_id, amount_paise=to_paise(proposal.amount),
+            ungrounded=find_ungrounded(db, words, proposal.model_dump()))
+    except Refused as refusal:
+        return rejected(refusal.code, proposal_id)
+    transaction = show(db, user_id, txn_id)
+    if evaluation["decision"] == "BLOCK":
+        return {"kind": "blocked", "reasons": reasons(evaluation), "transaction": transaction}
+    return {"kind": "pending", "transaction": transaction, "assistant_note": proposal.reason}

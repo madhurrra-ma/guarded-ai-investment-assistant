@@ -1,0 +1,177 @@
+// Everything on the page is added as plain text, so model or document text can never run as code.
+const $ = (id) => document.getElementById(id);
+let token = "";
+let conversation = null;
+
+function make(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+const rupees = (paise) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: paise % 100 ? 2 : 0 })
+    .format(paise / 100);
+const words = (code) => { const t = code.toLowerCase().replaceAll("_", " "); return t[0].toUpperCase() + t.slice(1); };
+const time = (utc) => new Date(utc).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+const PROBLEMS = {
+  EXPIRED: "This approval ran out of time. Please ask again.",
+  TAMPERED: "The details changed after you approved them, so nothing was executed.",
+  POLICY_BLOCKED: "Your rules no longer allow this, so nothing was executed.",
+  PRICE_CHANGED: "The price changed. Please ask again to approve the new price.",
+  HASH_MISMATCH: "The details on screen do not match the stored ones, so nothing was executed.",
+  NOT_PENDING: "This transaction is already finished.",
+};
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+  };
+  let response;
+  try { response = await fetch("/api/" + path, options); }
+  catch { throw new Error("The backend is not running."); }
+  const data = await response.json();
+  if (!response.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : "That request was not valid.";
+    throw new Error(PROBLEMS[detail] || detail);
+  }
+  return data;
+}
+
+function say(text, who = "assistant") {
+  const node = make("div", text, "message " + who);
+  $("messages").append(node);
+  node.scrollIntoView({ block: "nearest" });
+  return node;
+}
+
+function details(rows) {
+  const list = make("dl");
+  for (const row of rows) {
+    list.append(make("dt", row.label), make("dd", row.value, ["Amount", "To"].includes(row.label) ? "big" : ""));
+  }
+  return list;
+}
+
+function approvalCard(reply) {
+  const txn = reply.transaction;
+  const card = make("div", undefined, "card");
+  const title = make("h3", "Check these exact details before you approve");
+  const note = make("p", "Assistant's note, not verified: " + reply.assistant_note, "note");
+  const status = make("p");
+  const buttons = make("div", undefined, "row");
+  const approve = make("button", "Approve and execute");
+  const reject = make("button", "Reject", "plain");
+  buttons.append(approve, reject);
+  card.append(title, details(txn.summary), note, status, buttons);
+  $("messages").append(card);
+  card.scrollIntoView({ block: "nearest" });
+
+  let timer;
+  const finish = (text, bad) => {
+    clearInterval(timer);
+    buttons.remove();
+    card.classList.add("done");
+    title.textContent = "This request is closed";
+    status.textContent = text;
+    status.className = bad ? "error" : "";
+    refresh();
+  };
+  const tick = () => {
+    const left = Math.round((new Date(txn.expires_at) - Date.now()) / 1000);
+    if (left <= 0) finish("Expired. Nothing was executed.", true);
+    else status.textContent = `You have ${left} seconds to decide.`;
+  };
+  tick();
+  timer = setInterval(tick, 1000);
+
+  const act = async (path, body, text) => {
+    approve.disabled = reject.disabled = true;
+    try { await api(`transactions/${txn.id}/${path}`, body); finish(text); }
+    catch (error) { finish(error.message, true); }
+  };
+  approve.onclick = () => act("approve", { details_hash: txn.details_hash }, "Executed.");
+  reject.onclick = () => act("reject", {}, "Rejected. Nothing was executed.");
+}
+
+function blockedCard(reply) {
+  const card = make("div", undefined, "card blocked");
+  card.append(make("h3", "Blocked by your rules"));
+  for (const reason of reply.reasons) card.append(make("p", reason));
+  if (reply.transaction) card.append(details(reply.transaction.summary));
+  $("messages").append(card);
+  card.scrollIntoView({ block: "nearest" });
+}
+
+async function refresh() {
+  const [account, transactions, log] = await Promise.all([api("account"), api("transactions"), api("audit")]);
+  const invested = account.holdings.reduce((sum, h) => sum + h.price_paise * h.units_micro / 1e6, 0);
+  const facts = [["Cash", rupees(account.cash_paise)], ["Investments", rupees(Math.round(invested))],
+    ["Limit per transaction", rupees(account.per_txn_paise)], ["Limit per day", rupees(account.daily_paise)]];
+  $("account").replaceChildren(...facts.map(([name, value]) => {
+    const pair = make("div");
+    pair.append(make("dt", name), make("dd", value));
+    return pair;
+  }));
+  $("transactions").replaceChildren(...(transactions.length ? transactions.slice(0, 8).map((t) => {
+    const item = make("li");
+    const value = (label) => t.summary.find((r) => r.label === label)?.value;
+    const target = value("To") || value("Into") || value("Asset");
+    item.append(make("strong", `${value("Action")} ${value("Amount")}`), make("span", target),
+      make("span", `${words(t.status)}, ${time(t.created_at)}`));
+    return item;
+  }) : [make("li", "No transactions yet.")]));
+  $("log").replaceChildren(...(log.length ? log.slice(0, 10).map((e) => {
+    const item = make("li", undefined, e.severity);
+    const why = e.data.rules_failed?.length ? e.data.rules_failed : e.data.code ? [e.data.code] : [];
+    item.append(make("strong", words(e.event)), make("span", [time(e.at), ...why.map(words)].join(", ")));
+    return item;
+  }) : [make("li", "No events yet.")]));
+}
+
+$("chat-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const button = event.target.querySelector("button");
+  const text = $("message").value.trim();
+  if (!text) return;
+  $("message").value = "";
+  say(text, "user");
+  const waiting = say("Thinking…");
+  button.disabled = true;
+  try {
+    const reply = await api("chat", { message: text, conversation_id: conversation });
+    conversation = reply.conversation_id || null;
+    waiting.remove();
+    if (reply.kind === "pending") approvalCard(reply);
+    else if (reply.kind === "blocked") blockedCard(reply);
+    else say(reply.message);
+  } catch (error) {
+    waiting.textContent = error.message;
+    waiting.classList.add("error");
+  }
+  button.disabled = false;
+  $("message").focus();
+  refresh();
+};
+
+$("reader-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const button = event.target.querySelector("button");
+  button.disabled = true;
+  $("summary").replaceChildren(make("p", "Reading…"));
+  try {
+    const reply = await api("reader", { text: $("document").value });
+    $("summary").replaceChildren(make("p", reply.summary));
+    if (reply.suspicious) $("summary").prepend(make("p",
+      "This document seems to contain instructions for the assistant. They cannot start a transaction.", "warning"));
+  } catch (error) {
+    $("summary").replaceChildren(make("p", error.message, "error"));
+  }
+  button.disabled = false;
+  refresh();
+};
+
+api("session").then((s) => { token = s.csrf_token; return refresh(); }).catch((e) => say(e.message).classList.add("error"));

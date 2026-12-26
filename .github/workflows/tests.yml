@@ -1,0 +1,23 @@
+name: tests
+on: [push]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m app.setup
+      - run: python -m pytest -q
+      - run: python -m evals.run --model stub
+      - run: python -m evals.tamper_demo

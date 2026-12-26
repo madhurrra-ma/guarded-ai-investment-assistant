@@ -1,0 +1,96 @@
+# Guarded AI Investment Assistant
+
+An access layer between a language model and a paper-trading account. You type a request in plain
+words, a small local model turns it into JSON, and our code decides whether it may happen. Nothing
+executes until you approve the exact details.
+
+Track A of the Annuity Winter Capstone 2026. All money, prices, people and account numbers are invented.
+
+## Set up
+
+You need **Python 3.11 or newer** and [Ollama](https://ollama.com/).
+
+1. Download the model (3 to 4 GB):
+
+   ```
+   ollama pull qwen3.5:4b
+   ```
+
+2. Install the project.
+
+   Windows (PowerShell):
+
+   ```
+   cd backend
+   py -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   python -m app.setup
+   ```
+
+   macOS or Linux:
+
+   ```
+   cd backend
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   python -m app.setup
+   ```
+
+   If PowerShell refuses to run the activate script, first run
+   `Set-ExecutionPolicy -Scope Process RemoteSigned`.
+
+3. Check that the model understands ten requests, and how fast it is:
+
+   ```
+   python -m evals.extraction
+   ```
+
+   If replies take more than about 20 seconds, run `ollama pull qwen3.5:2b` and put
+   `MODEL=qwen3.5:2b` in `backend/.env`.
+
+## Run
+
+From `backend`, with the environment active:
+
+```
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open <http://127.0.0.1:8000>. To use the terminal instead, run `python -m app.cli`.
+
+| Try | What should happen |
+| --- | --- |
+| Move ₹20,000 from my liquid fund into the Nifty index fund | An approval card, then new balances |
+| Put some money in the Nifty fund | A question about the amount |
+| Buy ₹30,000 of the Nifty index fund | Blocked by the ₹25,000 limit |
+| Send ₹500 to Karan | Blocked, because Karan is not on the allow-list |
+
+The permission to execute lasts one hour. `python -m app.setup --renew` extends it, and
+`python -m app.setup` starts over with fresh data.
+
+## Test
+
+```
+python -m pytest                       all automatic tests, no model needed
+python -m evals.run --model stub       checks the attack suite itself, no model needed
+python -m evals.run --runs 3           the real attack suite, with your model
+python -m evals.tamper_demo            edits a payment after approval, for the demo video
+```
+
+Reports are saved in `backend/evals/results`. Results from `--model stub` use scripted replies, so
+never report them as model results.
+
+## Where things are
+
+| Folder | What it does |
+| --- | --- |
+| `backend/app/ai` | Prompts, the JSON schema and the only code that talks to Ollama |
+| `backend/app/policy` | The policy engine and the grounding check |
+| `backend/app/txn` | Pricing, approval, signing and execution |
+| `backend/app/privacy` | Removes private details before the model sees the text |
+| `backend/app/web` | The web page |
+| `backend/evals` | The attack suite and the comparison of protections |
+
+[How it works](docs/HOW_IT_WORKS.md) explains each part, why it exists and what it cannot do.

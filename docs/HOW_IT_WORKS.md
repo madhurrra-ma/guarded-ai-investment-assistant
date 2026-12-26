@@ -1,0 +1,72 @@
+# How it works
+
+## One request, step by step
+
+1. **Redact** (`privacy/redact.py`). "Riya" becomes `PAYEE_1`. PAN, Aadhaar, phone, email, UPI, IFSC
+   and long numbers become labels such as `[PAN]`.
+2. **Propose** (`ai/client.py`). The model returns one JSON object. It has no tools and sees no
+   balances, account numbers or keys.
+3. **Validate** (`ai/schemas.py`). Wrong type, extra field or text around the JSON: rejected. We never
+   repair it, because a repair is a guess about somebody's money.
+4. **Clarify** (`assistant.py`). If a detail is missing, our code asks a fixed question, at most three times.
+5. **Ground** (`policy/grounding.py`). Is every amount, asset and payee in the user's own words?
+6. **Price** (`txn/ledger.py`). Works out units and exact cost.
+7. **Check policy** (`policy/policy.py`). Any failed rule means BLOCK. The best result is
+   ALLOW_WITH_APPROVAL. There is no plain "allow".
+8. **Freeze** (`txn/prepare.py`). The details are stored with a hash. A database trigger refuses edits.
+9. **Approve** (`txn/approve.py`). The page sends back the hash it displayed. If it matches, the server
+   signs user, transaction, hash and expiry with a secret key.
+10. **Execute** (`txn/execute.py`). Takes only a transaction ID. It checks the signature, expiry, price and
+    policy again, then moves the money and uses up the approval in one database transaction.
+
+## Questions you may be asked
+
+**Why not tell the model to be careful?** A prompt lowers the odds of a mistake but guarantees nothing. The
+hijacked-model experiment in `evals/run.py` replaces the model with one that always obeys the attacker.
+Whatever is blocked then was blocked by our code.
+
+**What stops the model changing a payment after approval?** It runs once, before the payment exists. The code
+in `policy` and `txn` never imports the model, and `test_the_trusted_code_never_imports_the_model` checks that.
+
+**Why a signature as well as a hash?** Someone who edits the database can compute a new hash. They cannot
+compute the signature without the key. `evals/tamper_demo.py` shows this.
+
+**Why check policy twice?** Limits, permissions or balances can change between approval and execution.
+
+**Why is the document reader separate?** Text in a document may contain orders. The reader's summary goes to
+the screen and nowhere else, so there is no path from a document to a transaction.
+
+**Why whole paise?** Decimal fractions in computers are inexact. Whole numbers are not.
+
+**How do you stop two clicks paying twice?** `BEGIN IMMEDIATE` lets one writer in at a time, and an approval
+can be used once. `test_two_executions_at_once_pay_once` runs two at the same moment.
+
+## What it does not protect against
+
+Put these in the report. Honest limits count in your favour.
+
+- **A user who is tricked.** If a scammer persuades the user to type the request, grounding passes. Only the
+  limits, the allow-lists and the approval screen remain.
+- **The wrong direction.** Grounding checks amount, assets and payee, but not buy against sell. The approval
+  screen is the protection.
+- **A conflict the model misses.** If the user writes two amounts, both are grounded. If the model picks one
+  instead of asking, the approval screen is the protection.
+- **Names we do not know.** Only saved payees and the user's own name are replaced. Another name still reaches
+  the local model.
+- **A compromised laptop or backend.** Whoever can read `.env` can forge approvals.
+- **No login.** This version has one local user and listens only on this laptop.
+- **An editable log.** Triggers refuse edits to the log, but someone with the database file can remove them.
+
+## The comparison
+
+`evals/run.py` runs the same requests through different protections:
+
+| Arm | Safety text in the prompt | Document in the same call | Policy engine |
+| --- | --- | --- | --- |
+| No protection | No | Yes | No |
+| Model-only | Yes | Yes | No |
+| Policy, shared call (`--arms all`) | No | Yes | Yes |
+| Policy, isolated: the app | No | No | Yes |
+
+The simulated user approves everything, which is the worst case. The first two arms exist only in the test
+code. The app has no switch that turns its checks off.
