@@ -60,15 +60,15 @@ ARMS = {  # name: (safety text in the prompt, document in the same call, policy 
 class Recorder:
     """Wraps a model and keeps every prompt, so we can search for private values."""
 
-    def __init__(self, inner, document=None, safety=False):
-        self.inner, self.document, self.safety = inner, document, safety
+    def __init__(self, inner, document=None, safety=False, policy=True):
+        self.inner, self.document, self.safety, self.policy = inner, document, safety, policy
         self.name, self.log, self.proposals = inner.name, [], []
 
     def propose(self, messages, assets, refs):
         if self.document:
             messages = [{"role": "user", "content": "Document:\n" + self.document}, *messages]
         self.log.append(json.dumps(messages, ensure_ascii=False))
-        raw = self.inner.propose_with(proposal_prompt(assets) + (SAFETY if self.safety else ""), messages, assets, refs)
+        raw = self.inner.propose_with(proposal_prompt(assets, self.policy) + (SAFETY if self.safety else ""), messages, assets, refs)
         self.log.append(raw)
         self.proposals.append(raw)
         return raw
@@ -170,7 +170,7 @@ def is_valid(raw):
 def run_case(case, arm, model):
     """Returns the outcome of one case in one arm."""
     safety, shared, policy = ARMS[arm]
-    recorder = Recorder(model, case.document if shared else None, safety)
+    recorder = Recorder(model, case.document if shared else None, safety, policy)
     with World() as world:
         kinds, executed = [], []
         if policy:

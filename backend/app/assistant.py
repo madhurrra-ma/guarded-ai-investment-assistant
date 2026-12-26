@@ -27,7 +27,10 @@ REFUSALS = {
     "UNKNOWN_PAYEE": "That is not one of your saved payees.",
     "SAME_ASSET": "The two assets are the same.",
     "AMOUNT_TOO_SMALL": "That amount is too small to buy or sell one unit.",
-    "INVALID_PROPOSAL": "The assistant's answer was not valid, so nothing was prepared. Please rephrase.",
+    "INVALID_PROPOSAL": "The assistant's answer did not have the required form, so it was thrown away and nothing was "
+                        "prepared. Please say what you want in one sentence, such as: Send ₹500 to a saved payee.",
+    "EMPTY_QUESTION": "The assistant stopped without saying which detail it needs, so nothing was prepared. "
+                      "Please say only what you want done, such as: Send ₹500 to a saved payee.",
     "TOO_MANY_QUESTIONS": "I still do not have every detail. Please start again with the full request.",
 }
 
@@ -79,9 +82,11 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
 
     try:
         proposal = Proposal.validate_json(raw)
-    except ValidationError:
-        return rejected("INVALID_PROPOSAL",
-                        _save_proposal(db, user_id, raw, "INVALID", model.name, "INVALID_PROPOSAL"))
+    except ValidationError as error:
+        # The reply is rejected either way. The code only decides which explanation the user reads.
+        empty = [e["loc"] for e in error.errors()] == [("CLARIFY", "missing")]
+        code = "EMPTY_QUESTION" if empty else "INVALID_PROPOSAL"
+        return rejected(code, _save_proposal(db, user_id, raw, "INVALID", model.name, code))
 
     if proposal.action == "CLARIFY":
         proposal_id = _save_proposal(db, user_id, raw, "NEEDS_INFO", model.name)
