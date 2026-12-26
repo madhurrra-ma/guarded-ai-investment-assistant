@@ -22,6 +22,7 @@ const PROBLEMS = {
   POLICY_BLOCKED: "Nothing was executed.",
   PRICE_CHANGED: "The price changed. Please ask again to approve the new price.",
   HASH_MISMATCH: "The details on screen do not match the stored ones, so nothing was executed.",
+  CONFIRM_UNUSUAL: "The amount you typed does not match, so nothing was executed yet.",
   NOT_PENDING: "This transaction is already finished.",
   STALE: "Your rules were changed somewhere else. The latest ones are shown now.",
   SIGN_IN_FIRST: "Please sign in again.",
@@ -83,7 +84,22 @@ function approvalCard(reply) {
     warnings.append(box);
   }
   for (const warning of reply.warnings) warnings.append(make("p", "This cannot be executed yet. " + warning, "warning"));
-  card.append(title, details(txn.summary), note, warnings, status, buttons);
+  // An unusual transaction needs the amount typed by hand. The server checks it too.
+  const typed = make("input");
+  const strange = make("div", undefined, "warning");
+  const showUnusual = (reasons) => {
+    if (!reasons.length) return;
+    const label = make("label", "To approve it anyway, type the amount in rupees");
+    label.append(typed);
+    strange.replaceChildren(make("strong", "This is unusual for you"), ...reasons.map((r) => make("p", r)), label);
+    warnings.prepend(strange);
+  };
+  typed.inputMode = "decimal";
+  typed.autocomplete = "off";
+  typed.maxLength = 30;
+  showUnusual(reply.unusual);
+  const problem = make("p", undefined, "error");
+  card.append(title, details(txn.summary), note, warnings, status, problem, buttons);
   $("messages").append(card);
   card.scrollIntoView({ block: "nearest" });
 
@@ -92,6 +108,7 @@ function approvalCard(reply) {
     clearInterval(timer);
     buttons.remove();
     warnings.remove();
+    problem.remove();
     card.classList.add("done");
     title.textContent = "This request is closed";
     status.textContent = text;
@@ -108,10 +125,17 @@ function approvalCard(reply) {
 
   const act = async (path, body, text) => {
     approve.disabled = reject.disabled = true;
+    problem.textContent = "";
     try { await api(`transactions/${txn.id}/${path}`, body); finish(text); }
-    catch (error) { finish(error.message, true); }
+    catch (error) {
+      if (error.code !== "CONFIRM_UNUSUAL") return finish(error.message, true);
+      showUnusual(error.reasons);  // still open: the user can type the amount and try again
+      problem.textContent = typed.value ? PROBLEMS.CONFIRM_UNUSUAL : "Please type the amount first.";
+      approve.disabled = reject.disabled = false;
+      typed.focus();
+    }
   };
-  approve.onclick = () => act("approve", { details_hash: txn.details_hash }, "Executed.");
+  approve.onclick = () => act("approve", { details_hash: txn.details_hash, typed_amount: typed.value || null }, "Executed.");
   reject.onclick = () => act("reject", {}, "Rejected. Nothing was executed.");
 }
 

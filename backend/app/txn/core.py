@@ -8,12 +8,14 @@ class Refused(Exception):
     """Raised with an error code when a transaction may not continue.
 
     evaluation: the failed policy check, when the code is POLICY_BLOCKED.
+    reasons: what is strange about it, when the code is CONFIRM_UNUSUAL.
     """
 
-    def __init__(self, code: str, evaluation: dict | None = None):
+    def __init__(self, code: str, evaluation: dict | None = None, reasons=()):
         super().__init__(code)
         self.code = code
         self.evaluation = evaluation
+        self.reasons = list(reasons)
 
 
 def canonical(details: dict) -> str:

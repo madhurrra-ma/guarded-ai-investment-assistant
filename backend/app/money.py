@@ -1,8 +1,15 @@
+import re
 from decimal import Decimal
 
 
 def to_paise(amount: str) -> int:
     return int(Decimal(amount) * 100)
+
+
+def typed_paise(text: str | None) -> int | None:
+    """What a person typed, such as "₹5,000" or "5000". None if it is not an amount."""
+    text = re.sub(r"[₹,\s]", "", text or "")
+    return to_paise(text) if re.fullmatch(r"[0-9]{1,12}(\.[0-9]{1,2})?", text) else None
 
 
 def rupees(paise: int) -> str:

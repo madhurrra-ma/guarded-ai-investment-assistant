@@ -24,7 +24,7 @@ def main() -> None:
     if result["decision"] == "BLOCK":
         sys.exit("The payment was blocked before approval. Run: python -m app.setup")
     row = db.execute("SELECT * FROM transactions WHERE id=?", (txn,)).fetchone()
-    approve(db, key, user, txn, row["details_hash"])
+    approve(db, key, user, txn, row["details_hash"], typed_paise=500_00)  # typed, in case it is unusual by now
     print("1. The user approved: send ₹500 to Riya")
 
     trigger = db.execute("SELECT sql FROM sqlite_master WHERE name='transactions_details_frozen'").fetchone()[0]

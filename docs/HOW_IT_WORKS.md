@@ -18,7 +18,8 @@
    to someone, a repeat within 24 hours, 25% or more of the cash or holding, several numbers in the message, or
    words that sound like a different action. Warnings never block and never approve.
 8. **Freeze** (`txn/prepare.py`). The details are stored with a hash. A database trigger refuses edits.
-9. **Approve** (`txn/approve.py`). The page sends back the hash it displayed. If it matches, the server
+9. **Approve** (`txn/approve.py`). If the transaction is unusual for this user (`policy/unusual.py`), the user must also
+   type the amount. The page sends back the hash it displayed. If it matches, the server
    signs user, transaction, hash and expiry with a secret key.
 10. **Execute** (`txn/execute.py`). Takes only a transaction ID. It checks the signature, expiry, price and
     policy again, then moves the money and uses up the approval in one database transaction.
@@ -56,6 +57,16 @@ request can name a user, so there is nothing to change to reach another account.
 
 **What stops someone guessing a password?** Five wrong tries for a username stop all sign-ins for it for 15 minutes. A
 wrong username and a wrong password give the same answer.
+
+**What counts as unusual?** An amount more than 3 times the median of the user's last 20 of the same kind, 5 or more
+transactions in 10 minutes, or rules that were made looser in the last 30 minutes. The amount check needs 5 past
+transactions first, because without a history nothing is unusual. Only executed transactions count.
+
+**Why the median and not the average?** One very large payment pulls the average up, and then the next large payment
+looks normal. The median hardly moves.
+
+**Why type the amount instead of blocking?** A strange payment can be a real one. Typing the amount makes a rushed user
+read it once more. The server checks it, so changing the page does not skip it.
 
 **What does the Attack lab run?** The same functions as the attack suite (`evals/lab.py` calls `evals/run.py`),
 in temporary databases with a temporary key. The attacker's replies are written in advance, so it shows what our
@@ -96,6 +107,9 @@ Put these in the report. Honest limits count in your favour.
   protection.
 - **Amounts in words.** "Paanch sau" is not read as 500, so such a request is blocked. This is safe but unhelpful.
 - **Details spelled out.** A PAN written as words, or with a letter missing, still reaches the local model.
+- **Slow changes and small thefts.** Someone who raises the amounts little by little also raises what is usual, and many
+  small payments below 3 times the median pass. The limits still apply. A patient scammer can also get the user to type
+  the amount.
 - **A compromised laptop or backend.** Whoever can read `.env` can forge approvals.
 - **Someone with the laptop's files.** Login protects the web page. A person who can open the database file can read
   and change every account. The page also uses plain http, so it must stay on this laptop.
