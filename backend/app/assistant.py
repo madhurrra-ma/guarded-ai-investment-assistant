@@ -8,6 +8,7 @@ from app.ai.schemas import Proposal
 from app.money import to_paise
 from app.policy.grounding import find_ungrounded
 from app.policy.policy import reasons
+from app.policy.risk import load_facts, risks
 from app.privacy.redact import payee_refs, redact
 from app.txn.core import Refused
 from app.txn.prepare import execution_warnings, prepare
@@ -121,5 +122,8 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
     transaction = show(db, user_id, txn_id)
     if evaluation["decision"] == "BLOCK":
         return {"kind": "blocked", "reasons": reasons(evaluation), "transaction": transaction}
-    return {"kind": "pending", "transaction": transaction, "assistant_note": proposal.reason,
+    warnings = risks(transaction["details"], load_facts(db, user_id, transaction["details"], clock.now()), words)
+    if warnings:
+        audit.record(db, user_id, "RISKS_SHOWN", subject=txn_id, risks=[w["code"] for w in warnings])
+    return {"kind": "pending", "risks": [w["message"] for w in warnings], "transaction": transaction, "assistant_note": proposal.reason,
             "warnings": execution_warnings(db, user_id, transaction["details"])}

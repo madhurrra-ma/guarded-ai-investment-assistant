@@ -32,6 +32,8 @@ def handle(db, model, conversations, text, conversation_id, ask=input):
         for row in txn["summary"]:
             print(f"  {row['label'] + ':':<15}{row['value']}")
         print(f"  Assistant's note (not verified): {reply['assistant_note']}\n")
+        for risk in reply["risks"]:
+            print("  Check:", risk)
         for warning in reply["warnings"]:
             print("  This cannot be executed yet:", warning)
         if ask("Type 'approve' to execute, anything else to reject: ").strip().lower() != "approve":

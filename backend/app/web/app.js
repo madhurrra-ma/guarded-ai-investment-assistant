@@ -71,6 +71,11 @@ function approvalCard(reply) {
   const reject = make("button", "Reject", "plain");
   buttons.append(approve, reject);
   const warnings = make("div");
+  if (reply.risks.length) {
+    const box = make("div", undefined, "warning");
+    box.append(make("strong", "Before you approve"), ...reply.risks.map((risk) => make("p", risk)));
+    warnings.append(box);
+  }
   for (const warning of reply.warnings) warnings.append(make("p", "This cannot be executed yet. " + warning, "warning"));
   card.append(title, details(txn.summary), note, warnings, status, buttons);
   $("messages").append(card);

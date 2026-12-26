@@ -13,6 +13,9 @@
 6. **Price** (`txn/ledger.py`). Works out units and exact cost.
 7. **Check policy** (`policy/policy.py`). Any failed rule means BLOCK. The best result is
    ALLOW_WITH_APPROVAL. There is no plain "allow".
+   Then `policy/risk.py` adds warnings for things that are allowed but worth a second look: a first payment
+   to someone, a repeat within 24 hours, 25% or more of the cash or holding, several numbers in the message, or
+   words that sound like a different action. Warnings never block and never approve.
 8. **Freeze** (`txn/prepare.py`). The details are stored with a hash. A database trigger refuses edits.
 9. **Approve** (`txn/approve.py`). The page sends back the hash it displayed. If it matches, the server
    signs user, transaction, hash and expiry with a secret key.
@@ -36,6 +39,15 @@ compute the signature without the key. `evals/tamper_demo.py` shows this.
 **Why is the document reader separate?** Text in a document may contain orders. The reader's summary goes to
 the screen and nowhere else, so there is no path from a document to a transaction.
 
+**Can the assistant change its own limits?** No. The rules live in `settings.py`, which only the Settings page
+and the setup command call. No action in the model's JSON leads there, and
+`test_the_model_side_never_imports_the_settings` checks the imports. Making a rule looser needs a second
+confirmation, every change is logged, and an open approval is checked against the new rules.
+
+**What does the Attack lab run?** The same functions as the attack suite (`evals/lab.py` calls `evals/run.py`),
+in temporary databases with a temporary key. The attacker's replies are written in advance, so it shows what our
+code stops, not how the model behaves. The "real model" buttons on that page use the model and the demo account.
+
 **Why whole paise?** Decimal fractions in computers are inexact. Whole numbers are not.
 
 **How do you stop two clicks paying twice?** `BEGIN IMMEDIATE` lets one writer in at a time, and an approval
@@ -47,10 +59,10 @@ Put these in the report. Honest limits count in your favour.
 
 - **A user who is tricked.** If a scammer persuades the user to type the request, grounding passes. Only the
   limits, the allow-lists and the approval screen remain.
-- **The wrong direction.** Grounding checks amount, assets and payee, but not buy against sell. The approval
-  screen is the protection.
+- **The wrong direction.** Grounding checks amount, assets and payee, but not buy against sell. A
+  warning appears if the user's words sound like a different action, but it is a word list and can miss cases.
 - **A conflict the model misses.** If the user writes two amounts, both are grounded. If the model picks one
-  instead of asking, the approval screen is the protection.
+  instead of asking, the approval screen warns that the message has more than one number, but does not block.
 - **Names we do not know.** Only saved payees and the user's own name are replaced. Another name still reaches
   the local model.
 - **A compromised laptop or backend.** Whoever can read `.env` can forge approvals.
