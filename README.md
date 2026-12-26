@@ -97,7 +97,7 @@ never report them as model results.
 | Folder | What it does |
 | --- | --- |
 | `backend/app/ai` | Prompts, the JSON schema and the only code that talks to Ollama |
-| `backend/app/policy` | The policy engine, the grounding check and the risk warnings |
+| `backend/app/policy` | The policy engine, the grounding check, the risk warnings and the unusual activity checks |
 | `backend/app/login.py` | Passwords, sessions, sign up and sign in |
 | `backend/app/settings.py` | Limits, allow-lists and the permission to execute |
 | `backend/app/history.py` | Balances before and after each transaction, and the checks behind it |

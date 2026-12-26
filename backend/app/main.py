@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app import config, db as database, history, login, settings
 from app.ai.client import ModelUnavailable, OllamaModel
 from app.assistant import Conversations, chat
+from app.money import typed_paise
 from app.policy.policy import reasons
 from app.reader import read_document
 from app.txn.approve import approve, close
@@ -106,6 +107,7 @@ class ReaderBody(Body):
 
 class ApproveBody(Body):
     details_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    typed_amount: str | None = Field(None, max_length=30)  # needed only for an unusual transaction
 
 
 class SettingsBody(Body):
@@ -213,12 +215,14 @@ def post_approve(txn_id: str, body: ApproveBody, user=Depends(current_user), db=
     """Approve and execute in one request, so an approval never sits unused."""
     try:
         key = config.approval_key()
-        approve(db, key, user, txn_id, body.details_hash)
+        approve(db, key, user, txn_id, body.details_hash, typed_paise=typed_paise(body.typed_amount))
         execute(db, key, user, txn_id)
     except Refused as refusal:
         detail = refusal.code
         if refusal.evaluation:
             detail = {"code": refusal.code, "reasons": reasons(refusal.evaluation)}
+        if refusal.reasons:
+            detail = {"code": refusal.code, "reasons": refusal.reasons}
         raise HTTPException(STATUS_CODES.get(refusal.code, 409), detail)
     return show(db, user, txn_id)
 

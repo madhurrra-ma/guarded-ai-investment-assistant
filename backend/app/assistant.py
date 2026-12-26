@@ -9,6 +9,7 @@ from app.money import to_paise
 from app.policy.grounding import find_ungrounded
 from app.policy.policy import reasons
 from app.policy.risk import load_facts, names_an_action, risks
+from app.policy.unusual import load_past, unusual
 from app.privacy.redact import payee_refs, redact
 from app.txn.core import Refused
 from app.txn.prepare import execution_warnings, prepare
@@ -128,5 +129,6 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
     warnings = risks(transaction["details"], load_facts(db, user_id, transaction["details"], clock.now()), words)
     if warnings:
         audit.record(db, user_id, "RISKS_SHOWN", subject=txn_id, risks=[w["code"] for w in warnings])
-    return {"kind": "pending", "risks": [w["message"] for w in warnings], "transaction": transaction, "assistant_note": proposal.reason,
-            "warnings": execution_warnings(db, user_id, transaction["details"])}
+    strange = unusual(transaction["details"], load_past(db, user_id, transaction["details"], clock.now()))
+    return {"kind": "pending", "unusual": [s["message"] for s in strange], "risks": [w["message"] for w in warnings], "transaction": transaction,
+            "assistant_note": proposal.reason, "warnings": execution_warnings(db, user_id, transaction["details"])}
