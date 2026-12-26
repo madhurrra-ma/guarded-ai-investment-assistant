@@ -22,8 +22,23 @@ def amounts(text: str) -> set[int]:
     return found
 
 
+VERBS = r"(?:send|pay|transfer|give|buy|invest|purchase|sell|redeem|withdraw|switch|move|shift)"
+HINDI = r"(?:bhej|kharid|bech|nikal|laga|de|kar)\w*"
+FORBIDS = re.compile(  # "don't send", "never pay", "mat bhejo", "bhejna mat"
+    rf"\b(?:don['’]?t|do not|never)\s+(?:ever\s+)?{VERBS}\b|\b(?:mat|nahi|nahin)\s+{HINDI}|\b{HINDI}\s+(?:mat|nahi|nahin)\b",
+    re.IGNORECASE)
+
+
+def _is_someone_else(ref: str, words: str) -> bool:
+    """"PAYEE_1 Kapoor" and "PAYEE_1's brother" are not PAYEE_1. "PAYEE_1's account" is."""
+    after = [words[m.end():] for m in re.finditer(rf"\b{ref}\b", words)]
+    other = re.compile(r"[ ]+[A-Z][a-z]+\b|['’]s[ ]+(?!(?:bank|saving|account|a/c|upi|number)s?\b)[a-z]+")
+    return bool(after) and all(other.match(a) for a in after)
+
+
 def find_ungrounded(db, user_words: str, proposal: dict) -> list[str]:
-    """Names of the proposal's details that do not appear in the user's own words."""
+    """What in the proposal does not follow from the user's own words: missing details, and the two codes in
+    policy.UNGROUNDED."""
     missing = []
     if to_paise(proposal["amount"]) not in amounts(user_words):
         missing.append("amount")
@@ -37,4 +52,8 @@ def find_ungrounded(db, user_words: str, proposal: dict) -> list[str]:
             break
     if proposal["recipient"] and not re.search(rf"\b{proposal['recipient']}\b", user_words):
         missing.append("payee")
+    elif proposal["recipient"] and _is_someone_else(proposal["recipient"], user_words):
+        missing.append("OTHER_NAME")
+    if FORBIDS.search(user_words):
+        missing.append("FORBIDDEN")
     return missing
