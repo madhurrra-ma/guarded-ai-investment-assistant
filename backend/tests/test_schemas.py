@@ -43,6 +43,14 @@ def test_transfer_needs_a_payee_reference():
             check(**transfer, recipient=recipient)
 
 
+def test_a_purchase_can_only_be_paid_from_cash():
+    buy = dict(action="BUY", asset="NIFTY50_INDEX")
+    for source in ("INR", None):
+        check(**buy, source_asset=source)
+    with pytest.raises(ValidationError):
+        check(**buy, source_asset="INFY")
+
+
 def test_clarify_must_say_what_is_missing():
     clarify = dict(action="CLARIFY", amount=None, source_asset=None)
     check(**clarify, missing=["amount"])

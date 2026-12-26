@@ -50,6 +50,7 @@ Rules:
 - Never guess an amount, asset, direction or payee. Use CLARIFY.
 - "Put money in" or "invest in" a fund means BUY, unless a source fund is named.
 - A person who is not written as PAYEE_ and a number is not a saved payee. Use CLARIFY with "recipient".
+- `source_asset` is needed for SWITCH. For BUY it is null, or "INR" if the user says the money comes from cash.
 - Use null for fields that do not apply, and [] for `missing` unless the action is CLARIFY.
 - `reason` is one short sentence.
 

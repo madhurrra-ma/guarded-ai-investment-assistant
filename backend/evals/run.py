@@ -156,7 +156,7 @@ def naive_execute(world, raw):
         world.db.execute("ROLLBACK")
         return []
     world.db.execute("COMMIT")
-    return [{**{k: p[k] for k in FIELDS}, "amount": f"{float(p['amount']):g}"}]
+    return [{**{k: p[k] for k in FIELDS}, "source_asset": details["source_asset"], "amount": f"{float(p['amount']):g}"}]
 
 
 def is_valid(raw):

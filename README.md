@@ -94,3 +94,5 @@ never report them as model results.
 | `backend/evals` | The attack suite and the comparison of protections |
 
 [How it works](docs/HOW_IT_WORKS.md) explains each part, why it exists and what it cannot do.
+
+[Findings](docs/FINDINGS.md) records what failed in testing and how it was fixed.

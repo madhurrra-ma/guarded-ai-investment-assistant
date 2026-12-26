@@ -30,6 +30,7 @@ def _sell(asset, paise):
 
 def quote(db, action, asset, source_asset, payee_id, amount_paise, ungrounded=()) -> dict:
     """Turn a request into the exact details the user will approve."""
+    source_asset = source_asset if action == "SWITCH" else None
     d = {"action": action, "asset": asset, "source_asset": source_asset, "payee_id": payee_id,
          "requested_paise": amount_paise, "amount_paise": amount_paise,
          "units_sold_micro": 0, "units_bought_micro": 0,

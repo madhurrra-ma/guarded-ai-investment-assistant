@@ -25,7 +25,7 @@ Nothing = Annotated[list[str], Field(max_length=0)]
 class Buy(Strict):
     action: Literal["BUY"]
     asset: AssetId
-    source_asset: None
+    source_asset: Literal["INR"] | None  # a purchase is always paid from cash
     amount: Rupees
     recipient: None
     reason: Reason
@@ -96,7 +96,9 @@ def wire_schema(asset_ids: list[str], payee_refs: list[str]) -> dict:
         "properties": {
             "action": {"type": "string", "enum": ["BUY", "SELL", "SWITCH", "TRANSFER", "EXPLAIN", "CLARIFY"]},
             "asset": optional([*asset_ids, "INR"]),
-            "source_asset": optional(asset_ids),
+            # INR must be a choice here. Without it, a model that wants to write "INR" (cash) is pushed
+            # by the constrained output into the nearest allowed value, which was "INFY".
+            "source_asset": optional([*asset_ids, "INR"]),
             "amount": {"anyOf": [{"type": "string", "pattern": RUPEES}, {"type": "null"}]},
             "recipient": optional(payee_refs) if payee_refs else {"type": "null"},
             "reason": {"type": "string"},
