@@ -10,7 +10,7 @@ load_dotenv(BACKEND / ".env")
 DB_PATH = Path(os.getenv("DB_PATH", BACKEND / "data" / "app.db"))
 MODEL = os.getenv("MODEL", "qwen3.5:4b")
 OLLAMA_HOST = os.getenv("OLLAMA_HOST_URL", "http://127.0.0.1:11434")
-USER_ID = "usr_demo"  # one seeded local user until login is added
+USER_ID = "usr_demo"  # the account that setup makes. The first person to sign up takes it over
 
 
 def approval_key() -> bytes:

@@ -40,15 +40,15 @@ class Conversations:
     """Redacted messages of unfinished requests. Kept in memory only."""
 
     def __init__(self):
-        self._open: dict[str, list[dict]] = {}
+        self._open: dict[tuple[str, str], list[dict]] = {}  # by user as well, so nobody can continue another's
 
-    def get(self, id: str | None) -> tuple[str, list[dict]]:
-        if id in self._open:
-            return id, self._open[id]
+    def get(self, user_id: str, id: str | None) -> tuple[str, list[dict]]:
+        if (user_id, id) in self._open:
+            return id, self._open[user_id, id]
         return "con_" + secrets.token_hex(8), []
 
-    def keep(self, id, messages): self._open[id] = messages
-    def end(self, id): self._open.pop(id, None)
+    def keep(self, user_id, id, messages): self._open[user_id, id] = messages
+    def end(self, user_id, id): self._open.pop((user_id, id), None)
 
 
 def _has_permission(db, user_id, capability) -> bool:
@@ -70,14 +70,14 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
     safe_text, kinds = redact(message, payees, user["display_name"])
     if kinds:
         audit.record(db, user_id, "PRIVATE_DETAILS_REMOVED", kinds=kinds)
-    conversation_id, messages = conversations.get(conversation_id)
+    conversation_id, messages = conversations.get(user_id, conversation_id)
     messages = [*messages, {"role": "user", "content": safe_text}]
     assets = [(r["id"], r["name"]) for r in db.execute("SELECT id, name FROM assets ORDER BY id")]
 
     raw = model.propose(messages, assets, list(payees))  # untrusted from here on
 
     def rejected(code, proposal_id=None):
-        conversations.end(conversation_id)
+        conversations.end(user_id, conversation_id)
         audit.record(db, user_id, "PROPOSAL_REJECTED", "WARN", proposal_id, code=code, model=model.name)
         return {"kind": "rejected", "code": code, "message": REFUSALS[code]}
 
@@ -98,12 +98,12 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
         if sum(m["role"] == "assistant" for m in messages) >= MAX_QUESTIONS:
             return rejected("TOO_MANY_QUESTIONS", proposal_id)
         question = QUESTIONS[missing[0]]
-        conversations.keep(conversation_id, [*messages, {"role": "assistant", "content": question}])
+        conversations.keep(user_id, conversation_id, [*messages, {"role": "assistant", "content": question}])
         audit.record(db, user_id, "CLARIFICATION_ASKED", subject=proposal_id, missing=missing)
         return {"kind": "clarify", "conversation_id": conversation_id, "message": question}
 
     proposal_id = _save_proposal(db, user_id, raw, "ACCEPTED", model.name)
-    conversations.end(conversation_id)
+    conversations.end(user_id, conversation_id)
 
     if proposal.action == "EXPLAIN":
         if not _has_permission(db, user_id, "EXPLAIN"):

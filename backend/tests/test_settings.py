@@ -43,7 +43,7 @@ def test_bad_or_stale_changes(client, change, status):
 
 def test_saving_nothing_new_changes_and_logs_nothing(client):
     client.post("/api/settings", json=RULES)
-    assert client.get("/api/settings").json()["policy_version"] == 1 and client.get("/api/audit").json() == []
+    assert client.get("/api/settings").json()["policy_version"] == 1 and [e["event"] for e in client.get("/api/audit").json()] == ["SIGNED_UP"]
 
 
 def test_revoke_stops_an_open_approval_and_renew_restores_it(client):
