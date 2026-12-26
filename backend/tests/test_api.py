@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config, db as database, main, setup
+from app import config, db as database, main
 from app.ai.client import OllamaModel
 from app.money import rupees
 from tests.conftest import KEY, StubModel, proposal
@@ -45,7 +45,8 @@ def test_wrong_hash_missing_and_rejected(client):
 
 
 @pytest.mark.parametrize("route", ["/api/chat", "/api/reader", "/api/transactions/x/approve",
-                                  "/api/transactions/x/reject", "/api/transactions/x/cancel"])
+                                  "/api/transactions/x/reject", "/api/settings", "/api/settings/renew",
+                                  "/api/settings/revoke", "/api/transactions/x/cancel"])
 def test_changes_need_the_csrf_token(client, route):
     assert client.post(route, json={}, headers={"X-CSRF-Token": "wrong"}).status_code == 403
 
@@ -78,7 +79,7 @@ def expire_execute(db):
 def test_an_expired_permission_is_explained_before_and_after_approval(client, db):
     expire_execute(db)
     reply = ask(client)
-    assert reply["kind"] == "pending" and "app.setup --renew" in reply["warnings"][0]
+    assert reply["kind"] == "pending" and "choose Renew in Settings" in reply["warnings"][0]
     txn = reply["transaction"]
     refused = client.post(f"/api/transactions/{txn['id']}/approve", json={"details_hash": txn["details_hash"]})
     assert refused.status_code == 409
@@ -93,7 +94,7 @@ def test_an_expired_permission_is_explained_before_and_after_approval(client, db
 def test_renewing_while_the_approval_is_open_lets_it_execute(client, db):
     expire_execute(db)
     txn = ask(client)["transaction"]
-    setup.renew()
+    assert client.post("/api/settings/renew").json()["execute"]["state"] == "active"
     done = client.post(f"/api/transactions/{txn['id']}/approve", json={"details_hash": txn["details_hash"]})
     assert done.status_code == 200 and done.json()["status"] == "EXECUTED"
     assert ask(client)["warnings"] == []
@@ -106,9 +107,9 @@ def test_a_limit_lowered_after_the_request_is_named(client, db):
     assert refused.json()["detail"]["reasons"] == ["₹500 is over your ₹100 per-transaction limit."]
 
 
-def test_a_revoked_permission_does_not_suggest_renewing(client, db):
+def test_a_revoked_permission_says_so(client, db):
     db.execute("UPDATE permissions SET revoked_at='2020-01-01T00:00:00Z' WHERE capability='EXECUTE'")
-    assert ask(client)["warnings"] == ["You have no active EXECUTE permission for TRANSFER."]
+    assert ask(client)["warnings"] == ["You turned off executing. To allow it for one hour, choose Renew in Settings."]
 
 
 @pytest.mark.parametrize("message, reply, expected", [

@@ -9,9 +9,9 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app import config, db as database
+from app import config, db as database, settings
 from app.ai.client import ModelUnavailable, OllamaModel
 from app.assistant import Conversations, chat
 from app.policy.policy import reasons
@@ -73,6 +73,21 @@ class ReaderBody(Body):
 
 class ApproveBody(Body):
     details_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class SettingsBody(Body):
+    per_txn_rupees: int = Field(ge=1, le=10_00_000)
+    daily_rupees: int = Field(ge=1, le=10_00_000)
+    assets: list[str] = Field(max_length=100)
+    payees: list[str] = Field(max_length=100)
+    policy_version: int
+    confirm: bool = False
+
+    @model_validator(mode="after")
+    def daily_covers_one_transaction(self):
+        if self.daily_rupees < self.per_txn_rupees:
+            raise ValueError("The daily limit cannot be lower than the limit per transaction")
+        return self
 
 
 @app.get("/api/session")
@@ -152,6 +167,33 @@ def post_reject(txn_id: str, db=Depends(get_db)):
 @app.post("/api/transactions/{txn_id}/cancel", dependencies=[Depends(check_csrf)])
 def post_cancel(txn_id: str, db=Depends(get_db)):
     return _close(db, txn_id, "CANCELLED")
+
+
+@app.get("/api/settings")
+def get_settings(db=Depends(get_db)):
+    return settings.read(db, config.USER_ID)
+
+
+@app.post("/api/settings", dependencies=[Depends(check_csrf)])
+def post_settings(body: SettingsBody, db=Depends(get_db)):
+    try:
+        settings.save(db, config.USER_ID, per_txn_paise=body.per_txn_rupees * 100, daily_paise=body.daily_rupees * 100,
+                      assets=body.assets, payees=body.payees, policy_version=body.policy_version, confirm=body.confirm)
+    except settings.SettingsError as error:
+        raise HTTPException(409, {"code": error.code, "reasons": error.reasons})
+    return settings.read(db, config.USER_ID)
+
+
+@app.post("/api/settings/renew", dependencies=[Depends(check_csrf)])
+def post_renew(db=Depends(get_db)):
+    settings.renew_execute(db, config.USER_ID)
+    return settings.read(db, config.USER_ID)
+
+
+@app.post("/api/settings/revoke", dependencies=[Depends(check_csrf)])
+def post_revoke(db=Depends(get_db)):
+    settings.revoke_execute(db, config.USER_ID)
+    return settings.read(db, config.USER_ID)
 
 
 @app.get("/api/audit")

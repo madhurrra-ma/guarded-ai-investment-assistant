@@ -6,8 +6,9 @@ from dataclasses import asdict, dataclass
 
 from app.money import rupees
 
-EXECUTE_EXPIRED = ("Your permission to execute has expired. To allow one more hour, open a second terminal "
-                   "in the backend folder, activate the environment and run: python -m app.setup --renew")
+EXECUTE_OFF = {
+    "expired": "Your permission to execute has expired. To allow one more hour, choose Renew in Settings.",
+    "revoked": "You turned off executing. To allow it for one hour, choose Renew in Settings."}
 
 
 @dataclass(frozen=True)
@@ -26,10 +27,10 @@ def evaluate(details: dict, ctx: dict, stage: str) -> dict:
         and (p["expires_at"] is None or p["expires_at"] > ctx["now"])
         for p in ctx["permissions"])
     permission_message = f"You have no active {stage} permission for {action}."
-    if stage == "EXECUTE" and not granted and any(
-            p["capability"] == stage and p["action"] in ("*", action) and p["revoked_at"] is None
-            for p in ctx["permissions"]):  # it is there, but its time is up
-        permission_message = EXECUTE_EXPIRED
+    if stage == "EXECUTE" and not granted:
+        for p in ctx["permissions"]:
+            if p["capability"] == stage and p["action"] in ("*", action):
+                permission_message = EXECUTE_OFF["revoked" if p["revoked_at"] else "expired"]
     if action in ("BUY", "TRANSFER"):
         enough = ctx["cash_paise"] >= amount
     else:

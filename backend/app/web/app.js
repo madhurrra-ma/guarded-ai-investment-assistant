@@ -23,6 +23,8 @@ const PROBLEMS = {
   PRICE_CHANGED: "The price changed. Please ask again to approve the new price.",
   HASH_MISMATCH: "The details on screen do not match the stored ones, so nothing was executed.",
   NOT_PENDING: "This transaction is already finished.",
+  STALE: "Your rules were changed somewhere else. The latest ones are shown now.",
+  UNKNOWN_ID: "That asset or payee does not exist.",
 };
 
 async function api(path, body) {
@@ -37,7 +39,8 @@ async function api(path, body) {
   if (!response.ok) {
     const { code, reasons } = data.detail ?? {};
     const detail = typeof data.detail === "string" ? data.detail : code || "That request was not valid.";
-    throw new Error([PROBLEMS[detail] || detail, ...(reasons || [])].join(" "));
+    const error = new Error([PROBLEMS[detail] || detail, ...(reasons || [])].join(" "));
+    throw Object.assign(error, { code, reasons });
   }
   return data;
 }
@@ -185,4 +188,17 @@ $("reader-form").onsubmit = async (event) => {
   refresh();
 };
 
-api("session").then((s) => { token = s.csrf_token; return refresh(); }).catch((e) => say(e.message).classList.add("error"));
+const PAGES = { assistant: refresh };  // the other files add their own pages
+
+function openPage() {
+  const id = location.hash.slice(1) in PAGES ? location.hash.slice(1) : "assistant";
+  for (const page of document.querySelectorAll("main")) page.hidden = page.id !== id;
+  for (const link of document.querySelectorAll("nav a")) {
+    if (link.hash === "#" + id) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  return PAGES[id]();
+}
+
+addEventListener("hashchange", openPage);
+api("session").then((s) => { token = s.csrf_token; refresh(); return openPage(); }).catch((e) => say(e.message).classList.add("error"));

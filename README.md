@@ -68,9 +68,8 @@ Open <http://127.0.0.1:8000>. To use the terminal instead, run `python -m app.cl
 | Send ₹500 to Karan | Blocked, because Karan is not on the allow-list |
 
 The permission to execute lasts one hour. After that, the page warns you before you approve, and
-nothing can be executed. To allow one more hour, open a second terminal in `backend`, activate the
-environment and run `python -m app.setup --renew`. The app can keep running. `python -m app.setup`
-starts over with fresh data.
+nothing can be executed until you choose Renew on the Settings page. The same page changes your limits,
+allowed assets and allowed payees. `python -m app.setup` starts over with fresh data.
 
 ## Test
 

@@ -3,7 +3,7 @@ import json
 
 from app import clock
 
-ALLOWED = {"code", "status", "action", "rules_failed", "stage", "model", "missing", "kinds"}
+ALLOWED = {"code", "status", "action", "rules_failed", "stage", "model", "missing", "kinds", "changed", "risks"}
 
 
 def record(db, user_id, event, severity="INFO", subject=None, **data) -> None:

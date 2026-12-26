@@ -6,15 +6,12 @@
 import secrets
 import sys
 
-from app import audit, clock, config, db, seed
+from app import config, db, seed, settings
 
 
 def renew() -> None:
     connection = db.connect()
-    until = clock.plus(clock.now(), hours=1)
-    connection.execute("UPDATE permissions SET expires_at=? WHERE user_id=? AND capability='EXECUTE'",
-                       (until, config.USER_ID))
-    audit.record(connection, config.USER_ID, "PERMISSION_RENEWED", "WARN")
+    settings.renew_execute(connection, config.USER_ID)
     connection.close()
     print("You can execute transactions for one more hour.")
 
@@ -32,7 +29,7 @@ def main() -> None:
     seed.seed(connection, config.USER_ID)
     connection.close()
     print(f"Fresh database at {config.DB_PATH}")
-    print("The EXECUTE permission lasts one hour. To extend it: python -m app.setup --renew")
+    print("The EXECUTE permission lasts one hour. Renew it on the Settings page.")
 
 
 if __name__ == "__main__":
