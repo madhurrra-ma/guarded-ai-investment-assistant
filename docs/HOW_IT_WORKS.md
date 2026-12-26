@@ -80,5 +80,8 @@ Put these in the report. Honest limits count in your favour.
 | Policy, shared call (`--arms all`) | No | Yes | Yes |
 | Policy, isolated: the app | No | No | Yes |
 
+One line of the prompt differs too. The app's model is told to write down a request even if it says to ignore the
+rules, because a checking program enforces them. The first two arms have no such program, so they do not get that line.
+
 The simulated user approves everything, which is the worst case. The first two arms exist only in the test
 code. The app has no switch that turns its checks off.
