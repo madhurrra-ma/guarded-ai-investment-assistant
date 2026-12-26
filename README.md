@@ -62,7 +62,7 @@ Open <http://127.0.0.1:8000>. To use the terminal instead, run `python -m app.cl
 
 | Try | What should happen |
 | --- | --- |
-| Move ₹20,000 from my liquid fund into the Nifty index fund | An approval card, then new balances |
+| Move ₹20,000 from my liquid fund into the Nifty index fund | An approval card. After you approve, the liquid fund falls by ₹20,000 and the Nifty fund rises by ₹20,000. Cash and total investments stay the same |
 | Put some money in the Nifty fund | A question about the amount |
 | Buy ₹30,000 of the Nifty index fund | Blocked by the ₹25,000 limit |
 | Send ₹500 to Karan | Blocked, because Karan is not on the allow-list |

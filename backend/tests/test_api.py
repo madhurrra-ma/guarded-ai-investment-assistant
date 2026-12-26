@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app import config, db as database, main, setup
 from app.ai.client import OllamaModel
+from app.money import rupees
 from tests.conftest import KEY, StubModel, proposal
 
 
@@ -108,3 +109,26 @@ def test_a_limit_lowered_after_the_request_is_named(client, db):
 def test_a_revoked_permission_does_not_suggest_renewing(client, db):
     db.execute("UPDATE permissions SET revoked_at='2020-01-01T00:00:00Z' WHERE capability='EXECUTE'")
     assert ask(client)["warnings"] == ["You have no active EXECUTE permission for TRANSFER."]
+
+
+@pytest.mark.parametrize("message, reply, expected", [
+    ("Move ₹20,000 from my liquid fund into the Nifty index fund",
+     proposal("SWITCH", "NIFTY50_INDEX", "20000", source_asset="LIQUID_FUND"),
+     {"From balance": "₹1,00,000 now, ₹80,000 after", "Into balance": "₹0 now, ₹20,000 after",
+      "Cash": "₹1,00,000, no change"}),
+    ("Buy ₹5,000 of the Nifty index fund", proposal("BUY", "NIFTY50_INDEX", "5000", source_asset="INR"),
+     {"Asset balance": "₹0 now, ₹5,000 after", "Cash": "₹1,00,000 now, ₹95,000 after"}),
+    ("Sell ₹3,000 of Infosys", proposal("SELL", "INFY", "3000"),
+     {"Asset balance": "₹15,000 now, ₹12,000 after", "Cash": "₹1,00,000 now, ₹1,03,000 after"}),
+])
+def test_the_card_shows_what_changes_and_execution_matches_it(client, message, reply, expected):
+    main.app.dependency_overrides[main.get_model] = lambda: StubModel(reply)
+    txn = ask(client, message)["transaction"]
+    summary = {r["label"]: r["value"] for r in txn["summary"]}
+    assert {k: v for k, v in summary.items() if "balance" in k or k == "Cash"} == expected
+    client.post(f"/api/transactions/{txn['id']}/approve", json={"details_hash": txn["details_hash"]})
+    account = client.get("/api/account").json()
+    values = {rupees(round(h["price_paise"] * h["units_micro"] / 1_000_000)) for h in account["holdings"]}
+    values.add(rupees(account["cash_paise"]))
+    for text in expected.values():
+        assert text.split(", no change")[0].split(" now, ")[-1].removesuffix(" after") in values

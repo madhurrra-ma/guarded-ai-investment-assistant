@@ -112,14 +112,21 @@ function blockedCard(reply) {
 
 async function refresh() {
   const [account, transactions, log] = await Promise.all([api("account"), api("transactions"), api("audit")]);
-  const invested = account.holdings.reduce((sum, h) => sum + h.price_paise * h.units_micro / 1e6, 0);
-  const facts = [["Cash", rupees(account.cash_paise)], ["Investments", rupees(Math.round(invested))],
+  const worth = (h) => Math.round(h.price_paise * h.units_micro / 1e6);
+  const invested = account.holdings.reduce((sum, h) => sum + worth(h), 0);
+  const facts = [["Cash", rupees(account.cash_paise)], ["Investments", rupees(invested)],
     ["Limit per transaction", rupees(account.per_txn_paise)], ["Limit per day", rupees(account.daily_paise)]];
   $("account").replaceChildren(...facts.map(([name, value]) => {
     const pair = make("div");
     pair.append(make("dt", name), make("dd", value));
     return pair;
   }));
+  $("holdings").replaceChildren(...(account.holdings.length ? account.holdings.map((h) => {
+    const item = make("li");
+    item.append(make("strong", `${h.name}: ${rupees(worth(h))}`),
+      make("span", `${h.units_micro / 1e6} units at ${rupees(h.price_paise)}`));
+    return item;
+  }) : [make("li", "No investments yet.")]));
   $("transactions").replaceChildren(...(transactions.length ? transactions.slice(0, 8).map((t) => {
     const item = make("li");
     const value = (label) => t.summary.find((r) => r.label === label)?.value;
