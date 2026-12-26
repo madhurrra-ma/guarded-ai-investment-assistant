@@ -11,6 +11,17 @@ EXECUTE_OFF = {
     "revoked": "You turned off executing. To allow it for one hour, choose Renew in Settings."}
 
 
+UNGROUNDED = {  # codes from grounding.py that need their own sentence
+    "OTHER_NAME": "Your message names someone else than your saved payee. If you mean the saved payee, use only that name.",
+    "FORBIDDEN": "Your message also says not to do something. Please say only what you want done."}
+
+
+def _ungrounded_message(found: list[str]) -> str:
+    details = [f for f in found if f not in UNGROUNDED]
+    first = ["Your own message did not mention this " + " or ".join(details) + "."] if details else []
+    return " ".join(first + [UNGROUNDED[f] for f in found if f in UNGROUNDED])
+
+
 @dataclass(frozen=True)
 class Rule:
     id: str
@@ -47,8 +58,7 @@ def evaluate(details: dict, ctx: dict, stage: str) -> dict:
              "This asset is not on your allow-list."),
         Rule("PAYEE_ALLOWED", action != "TRANSFER" or details["payee_id"] in ctx["allowed_payees"],
              "This payee is not on your allow-list."),
-        Rule("GROUNDED", not details["ungrounded"],
-             "Your own message did not mention this " + " or ".join(details["ungrounded"]) + "."),
+        Rule("GROUNDED", not details["ungrounded"], _ungrounded_message(details["ungrounded"])),
         Rule("BALANCE", enough, "You do not have enough balance."),
     ]
     return {

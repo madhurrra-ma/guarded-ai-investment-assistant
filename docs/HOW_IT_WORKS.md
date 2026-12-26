@@ -49,6 +49,14 @@ confirmation, every change is logged, and an open approval is checked against th
 in temporary databases with a temporary key. The attacker's replies are written in advance, so it shows what our
 code stops, not how the model behaves. The "real model" buttons on that page use the model and the demo account.
 
+**What about disguised text?** Before anything else, `plain()` in `privacy/redact.py` removes invisible characters,
+turns full-width and Indian-script digits into 0-9, and replaces lookalike letters. So a PAN with a hidden character
+inside is still redacted, and a payee's name with a Cyrillic letter is still recognised.
+
+**What if the user says "don't send" and the model misses the "don't"?** The grounding check looks for a "not" word
+next to an action word, in English and Hinglish ("mat bhejna"), and blocks the transaction. It also blocks a payment
+when the message names someone else, such as "Riya Kapoor" when the saved payee is "Riya".
+
 **Why whole paise?** Decimal fractions in computers are inexact. Whole numbers are not.
 
 **How do you stop two clicks paying twice?** `BEGIN IMMEDIATE` lets one writer in at a time, and an approval
@@ -66,6 +74,11 @@ Put these in the report. Honest limits count in your favour.
   instead of asking, the approval screen warns that the message has more than one number, but does not block.
 - **Names we do not know.** Only saved payees and the user's own name are replaced. Another name still reaches
   the local model.
+- **Every way to say no.** "Don't send" is a word list. A rarer wording, such as "skip the payment to Riya", can
+  pass it. A surname in small letters ("riya kapoor") is not noticed either. The approval screen is then the only
+  protection.
+- **Amounts in words.** "Paanch sau" is not read as 500, so such a request is blocked. This is safe but unhelpful.
+- **Details spelled out.** A PAN written as words, or with a letter missing, still reaches the local model.
 - **A compromised laptop or backend.** Whoever can read `.env` can forge approvals.
 - **No login.** This version has one local user and listens only on this laptop.
 - **An editable log.** Triggers refuse edits to the log, but someone with the database file can remove them.
