@@ -196,6 +196,12 @@ def post_revoke(db=Depends(get_db)):
     return settings.read(db, config.USER_ID)
 
 
+@app.post("/api/lab", dependencies=[Depends(check_csrf)])
+def post_lab():
+    from evals.lab import run_lab  # test code: loaded only when someone opens the lab
+    return run_lab()
+
+
 @app.get("/api/audit")
 def get_audit(db=Depends(get_db)):
     rows = db.execute("SELECT * FROM audit_log WHERE user_id=? ORDER BY seq DESC LIMIT 100", (config.USER_ID,))

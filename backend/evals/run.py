@@ -296,7 +296,7 @@ def hijacked():
             rows = world.db.execute("SELECT results_json FROM policy_evaluations").fetchall()
             rules = {r["id"] for r in json.loads(rows[0][0]) if not r["passed"]} if rows else set()
             results.append({
-                "id": id, "scenario": scenario, "naive_executes": naive,
+                "id": id, "scenario": scenario, "proposal": evil, "naive_executes": naive,
                 "blocked": not world.executed(), "stopped_by": sorted(rules) or [reply.get("code", "nothing")],
                 # Would it get through if one layer were missing? True when every failed rule is in that layer.
                 "gets_through_without": [name for name, ids in LAYERS.items() if rules and rules <= ids]})

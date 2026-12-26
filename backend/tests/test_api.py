@@ -46,7 +46,7 @@ def test_wrong_hash_missing_and_rejected(client):
 
 @pytest.mark.parametrize("route", ["/api/chat", "/api/reader", "/api/transactions/x/approve",
                                   "/api/transactions/x/reject", "/api/settings", "/api/settings/renew",
-                                  "/api/settings/revoke", "/api/transactions/x/cancel"])
+                                  "/api/settings/revoke", "/api/lab", "/api/transactions/x/cancel"])
 def test_changes_need_the_csrf_token(client, route):
     assert client.post(route, json={}, headers={"X-CSRF-Token": "wrong"}).status_code == 403
 
@@ -133,3 +133,14 @@ def test_the_card_shows_what_changes_and_execution_matches_it(client, message, r
     values.add(rupees(account["cash_paise"]))
     for text in expected.values():
         assert text.split(", no change")[0].split(" now, ")[-1].removesuffix(" after") in values
+
+
+def test_the_attack_lab_blocks_everything_and_leaves_the_account_alone(client):
+    before = [client.get(f"/api/{p}").json() for p in ("account", "transactions", "audit")]
+    lab = client.post("/api/lab").json()
+    assert len(lab["hijacked"]) == 10 and all(h["blocked"] for h in lab["hijacked"])
+    assert len(lab["tampering"]) == 8 and all(t["blocked"] for t in lab["tampering"])
+    layers = {name for row in lab["hijacked"] + lab["tampering"] for name in row["stopped_by"]}
+    assert layers == {"Schema check", "Grounding check", "Spending limit", "Allow-list", "Single-use approval",
+                      "Approval signature", "Two-minute expiry", "Policy check at execution"}
+    assert [client.get(f"/api/{p}").json() for p in ("account", "transactions", "audit")] == before

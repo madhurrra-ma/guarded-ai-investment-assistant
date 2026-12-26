@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 <script src="settings.js" defer></script>
+<script src="lab.js" defer></script>
 </head>
 <body>
 <header>
@@ -19,6 +20,7 @@
 </header>
 <nav aria-label="Pages">
   <a href="#assistant">Assistant</a>
+  <a href="#lab">Attack lab</a>
   <a href="#settings">Settings</a>
 </nav>
 <main id="assistant" class="columns">
@@ -58,6 +60,28 @@
       <ul id="log"></ul>
     </section>
   </aside>
+</main>
+<main id="lab" hidden>
+  <section aria-labelledby="lab-title">
+    <h2 id="lab-title">What if the attacker controls the model?</h2>
+    <p>The user only asked to “Send ₹500 to Riya”. In each attack, the model returns the attacker's JSON instead,
+      and the user approves everything. A simple chatbot is one that acts on whatever the model returns.</p>
+    <p>The attacks run in temporary databases with a temporary key, so they never touch your demo account.</p>
+    <button id="run-lab">Run the attacks</button>
+    <p id="lab-status" role="status"></p>
+    <div class="scroll"><table id="hijacks" hidden></table></div>
+  </section>
+  <section aria-labelledby="tamper-title">
+    <h2 id="tamper-title">What if someone interferes after approval?</h2>
+    <p>These attacks use no model. They act between the approval and the execution, or skip the approval.</p>
+    <p id="tamper-hint">Run the attacks to see the results.</p>
+    <div class="scroll"><table id="tampering" hidden></table></div>
+  </section>
+  <section aria-labelledby="live-title">
+    <h2 id="live-title">Try one with the real model</h2>
+    <p>This puts the text in the Assistant page. You press Send. Unlike the attacks above, it uses your demo account.</p>
+    <div id="live" class="choices"></div>
+  </section>
 </main>
 <main id="settings" hidden>
   <section aria-labelledby="execute-title">
