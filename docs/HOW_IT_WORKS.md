@@ -85,6 +85,17 @@ each executed transaction, newest first, to find the starting balances. The rule
 decision was made, not worked out again, so a later change of your limits does not rewrite the past.
 `test_start_plus_every_change_is_now` checks the sums. It trusts the database: it cannot notice someone editing it.
 
+**How does the log notice an edit?** Each entry gets a link: a signature over the entry and the link before it
+(`audit.py`). Changing entry 5 breaks link 5. Removing it leaves a gap, and closing the gap breaks the next link. The
+end of the log is signed too, because removing the newest entries breaks no link. The page checks every link each time
+it refreshes. `python -m evals.log_demo` tries six edits on a copy of your log.
+
+**Why a signature and not only a hash?** Anyone can compute a hash. After an edit, an attacker would compute all the
+later hashes again and the log would look fine. The signature needs the key in `.env`, which is not in the database.
+
+**What about entries from before this check existed?** They are linked when the app first starts with it. Edits made
+before that moment cannot be known, so the page says since when the log is checked.
+
 **Why whole paise?** Decimal fractions in computers are inexact. Whole numbers are not.
 
 **How do you stop two clicks paying twice?** `BEGIN IMMEDIATE` lets one writer in at a time, and an approval
@@ -114,7 +125,12 @@ Put these in the report. Honest limits count in your favour.
 - **Someone with the laptop's files.** Login protects the web page. A person who can open the database file can read
   and change every account. The page also uses plain http, so it must stay on this laptop.
 - **Being locked out on purpose.** Anyone who knows your username can enter five wrong passwords and make you wait.
-- **An editable log.** Triggers refuse edits to the log, but someone with the database file can remove them.
+- **An edited log is noticed, not repaired.** The check says where the first problem is, but not what the entry said
+  before. Someone who also has `.env` can sign a false log.
+- **Edited balances.** Only the log is linked. Someone who changes the cash amount in the database file is not noticed.
+- **An old copy of the whole database.** Putting back yesterday's file brings back yesterday's log, with links that fit.
+  Deleting the links as well makes the app start new ones, and then the "since" date on the page is the only sign.
+  Noticing this needs a copy of the last link on another machine.
 
 ## The comparison
 

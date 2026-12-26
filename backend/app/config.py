@@ -14,6 +14,8 @@ USER_ID = "usr_demo"  # the account that setup makes. The first person to sign u
 
 
 def approval_key() -> bytes:
+    if "APPROVAL_KEY" not in os.environ:
+        load_dotenv(BACKEND / ".env")  # setup may have created the key a moment ago
     key = os.getenv("APPROVAL_KEY", "")
     if len(key) < 64:
         raise RuntimeError("APPROVAL_KEY is missing. Run: python -m app.setup")

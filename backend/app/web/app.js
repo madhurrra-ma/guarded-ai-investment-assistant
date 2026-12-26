@@ -148,8 +148,17 @@ function blockedCard(reply) {
   card.scrollIntoView({ block: "nearest" });
 }
 
+function logCheck({ problem, seq, entries, since }) {
+  if (problem === "CHANGED") return `Warning: entry ${seq} of the log was changed, moved or added by something else.`;
+  if (problem === "REMOVED") return `Warning: entry ${seq} of the log was removed.`;
+  if (problem) return "Warning: the end of the log was removed or changed.";
+  const start = new Date(since).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  return `Checked: ${entries} entries, none changed or removed since ${start}.`;
+}
+
 async function refresh() {
-  const [account, transactions, log] = await Promise.all([api("account"), api("transactions"), api("audit")]);
+  const [account, transactions, log, check] =
+    await Promise.all([api("account"), api("transactions"), api("audit"), api("audit/check")]);
   const worth = (h) => Math.round(h.price_paise * h.units_micro / 1e6);
   const invested = account.holdings.reduce((sum, h) => sum + worth(h), 0);
   const facts = [["Cash", rupees(account.cash_paise)], ["Investments", rupees(invested)],
@@ -173,6 +182,8 @@ async function refresh() {
       make("span", `${words(t.status)}, ${time(t.created_at)}`));
     return item;
   }) : [make("li", "No transactions yet.")]));
+  $("log-check").textContent = logCheck(check);
+  $("log-check").className = check.problem ? "error" : "";
   $("log").replaceChildren(...(log.length ? log.slice(0, 10).map((e) => {
     const item = make("li", undefined, e.severity);
     const why = e.data.rules_failed?.length ? e.data.rules_failed : e.data.code ? [e.data.code] : [];

@@ -12,7 +12,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app import config, db as database, history, login, settings
+from app import audit, config, db as database, history, login, settings
 from app.ai.client import ModelUnavailable, OllamaModel
 from app.assistant import Conversations, chat
 from app.money import typed_paise
@@ -28,7 +28,7 @@ from app.txn.view import show
 async def on_start(app):
     if config.DB_PATH.exists():
         connection = database.connect()
-        database.add_login_tables(connection)
+        database.add_new_tables(connection)
         connection.close()
     yield
 
@@ -283,6 +283,12 @@ def get_audit(user=Depends(current_user), db=Depends(get_db)):
     rows = db.execute("SELECT * FROM audit_log WHERE user_id=? ORDER BY seq DESC LIMIT 100", (user,))
     return [{**{k: r[k] for k in ("seq", "at", "event", "severity", "subject_id")},
              "data": json.loads(r["data_json"])} for r in rows]
+
+
+@app.get("/api/audit/check")
+def get_audit_check(user=Depends(current_user), db=Depends(get_db)):
+    """Checks the whole log, because the links run through every user's entries. Says where a problem is, not what it is."""
+    return audit.check(db)
 
 
 # The web page. Last, so it never hides an API route.

@@ -17,6 +17,7 @@ from app.txn.prepare import prepare
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     db, user, key = database.connect(), config.USER_ID, config.approval_key()
+    database.add_new_tables(db)
     db.execute("INSERT OR IGNORE INTO proposals VALUES ('pro_tamper_demo',?,'{}','ACCEPTED',NULL,'none',?)",
                (user, clock.now()))
     txn, result = prepare(db, user, "pro_tamper_demo", action="TRANSFER", asset="INR", source_asset=None,

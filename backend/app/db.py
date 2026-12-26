@@ -1,10 +1,11 @@
 import sqlite3
 from pathlib import Path
 
-from app import config
+from app import audit, config
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 LOGIN = Path(__file__).with_name("login.sql")
+LOG = Path(__file__).with_name("log.sql")
 
 
 def connect(path=None) -> sqlite3.Connection:
@@ -18,9 +19,11 @@ def connect(path=None) -> sqlite3.Connection:
 
 def create_tables(db) -> None:
     db.executescript(SCHEMA.read_text(encoding="utf-8"))
-    add_login_tables(db)
+    add_new_tables(db)
 
 
-def add_login_tables(db) -> None:
-    """Safe to run again. A database from before login keeps its data."""
+def add_new_tables(db) -> None:
+    """Safe to run again. A database from an earlier version of the app keeps its data."""
     db.executescript(LOGIN.read_text(encoding="utf-8"))
+    db.executescript(LOG.read_text(encoding="utf-8"))
+    audit.start_links(db)
