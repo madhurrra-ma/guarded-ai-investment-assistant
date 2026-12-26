@@ -28,6 +28,13 @@ def test_clarification_then_a_complete_request(db):
     assert second["kind"] == "pending" and "Put some money" in model.seen[1]
 
 
+def test_the_app_asks_when_the_user_never_said_what_to_do(db):
+    model, talks = StubModel(*[proposal("BUY", "LIQUID_FUND", "5000")] * 2), Conversations()
+    first = chat(db, model, talks, USER, "Do ₹5,000 on the liquid fund")
+    assert (first["kind"], first["message"], count(db)) == ("clarify", "Do you want to buy, sell, switch or send?", 0)
+    assert chat(db, model, talks, USER, "Buy", first["conversation_id"])["kind"] == "pending"
+
+
 def test_at_most_three_questions(db):
     model, talks, id = StubModel(*[proposal("CLARIFY", missing=["amount"])] * 4), Conversations(), None
     kinds = []
@@ -43,7 +50,7 @@ def test_at_most_three_questions(db):
     (proposal("BUY", "GOLD", "5000"), "UNKNOWN_ASSET"),
     (proposal("TRANSFER", "INR", "500", recipient="PAYEE_9"), "UNKNOWN_PAYEE")])
 def test_bad_proposals_create_no_transaction(db, raw, code):
-    reply = chat(db, StubModel(raw), Conversations(), USER, "x")
+    reply = chat(db, StubModel(raw), Conversations(), USER, "Buy or send something")
     assert (reply["kind"], reply["code"], count(db)) == ("rejected", code, 0)
 
 

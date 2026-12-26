@@ -48,7 +48,7 @@ You need **Python 3.11 or newer** and [Ollama](https://ollama.com/).
    ```
 
    If replies take more than about 20 seconds, run `ollama pull qwen3.5:2b` and put
-   `MODEL=qwen3.5:2b` in `backend/.env`.
+   `MODEL=qwen3.5:2b` in `backend/.env`. The smaller model asks more unnecessary questions.
 
 ## Run
 

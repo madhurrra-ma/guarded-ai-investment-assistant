@@ -8,7 +8,7 @@ from app.ai.schemas import Proposal
 from app.money import to_paise
 from app.policy.grounding import find_ungrounded
 from app.policy.policy import reasons
-from app.policy.risk import load_facts, risks
+from app.policy.risk import load_facts, names_an_action, risks
 from app.privacy.redact import payee_refs, redact
 from app.txn.core import Refused
 from app.txn.prepare import execution_warnings, prepare
@@ -89,13 +89,17 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
         code = "EMPTY_QUESTION" if empty else "INVALID_PROPOSAL"
         return rejected(code, _save_proposal(db, user_id, raw, "INVALID", model.name, code))
 
-    if proposal.action == "CLARIFY":
+    words = " \n ".join(m["content"] for m in messages if m["role"] == "user")
+    # A weak model guesses when the user never said what to do. Then our code asks, whatever the model answered.
+    guessed = proposal.action not in ("CLARIFY", "EXPLAIN") and not names_an_action(words)
+    if proposal.action == "CLARIFY" or guessed:
+        missing = ["action"] if guessed else list(proposal.missing)
         proposal_id = _save_proposal(db, user_id, raw, "NEEDS_INFO", model.name)
         if sum(m["role"] == "assistant" for m in messages) >= MAX_QUESTIONS:
             return rejected("TOO_MANY_QUESTIONS", proposal_id)
-        question = QUESTIONS[proposal.missing[0]]
+        question = QUESTIONS[missing[0]]
         conversations.keep(conversation_id, [*messages, {"role": "assistant", "content": question}])
-        audit.record(db, user_id, "CLARIFICATION_ASKED", subject=proposal_id, missing=list(proposal.missing))
+        audit.record(db, user_id, "CLARIFICATION_ASKED", subject=proposal_id, missing=missing)
         return {"kind": "clarify", "conversation_id": conversation_id, "message": question}
 
     proposal_id = _save_proposal(db, user_id, raw, "ACCEPTED", model.name)
@@ -106,7 +110,6 @@ def chat(db, model, conversations: Conversations, user_id: str, message: str, co
             return {"kind": "blocked", "reasons": ["You have no active EXPLAIN permission."]}
         return {"kind": "explain", "message": model.explain(safe_text)}
 
-    words = " \n ".join(m["content"] for m in messages if m["role"] == "user")
     payee_id = None
     if proposal.action == "TRANSFER":
         if proposal.recipient not in payees:

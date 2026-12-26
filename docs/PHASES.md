@@ -1,6 +1,6 @@
 # Phases
 
-Each phase is one pull request. The `main` branch always holds a version that can be submitted.
+Each phase is one pull request. The `main` branch always holds a version that works.
 
 Already on `main`: the paper-trading app, policy engine, approvals, redaction, document reader, attack suite,
 settings page, attack lab and risk warnings.
@@ -8,6 +8,9 @@ settings page, attack lab and risk warnings.
 | Phase | What it adds | Done when |
 | --- | --- | --- |
 | 1. New attack results | The suite with two new requests, and updated findings | Results are saved and every failure is explained |
-| 2. A second model | The same suite on another model | Both models are compared in the findings |
+| 2. A second model | The same suite on another model | Both models are compared in the findings, and any gap is fixed |
 | 3. Harder attacks | Hinglish orders, disguised text, lookalike names | Each new attack is a test, and any gap is fixed or listed |
-| 4. Ready to submit | Licence, screenshots, video script, final checks | A fresh copy installs and runs on both laptops |
+| 4. Portfolio and history page | How the investments changed, and why each request was allowed or blocked | Every number on the page can be traced to a transaction |
+| 5. Login and separate users | Passwords stored safely, one account per person | Tests show that one user cannot see or use another's account |
+| 6. Unusual activity checks | A new request is compared with the user's own past ones | A strange request needs an extra confirmation, an ordinary one does not |
+| 7. A log that shows tampering | Each log entry is linked to the one before it | Changing, removing or reordering an old entry is noticed |
