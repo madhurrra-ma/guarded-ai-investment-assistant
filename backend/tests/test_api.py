@@ -33,6 +33,8 @@ def test_full_flow(client):
     assert client.post(url + "/approve", json={"details_hash": txn["details_hash"]}).status_code == 409
     assert client.get("/api/audit").json()[0]["event"] == "TRANSACTION_EXECUTED"
     assert client.get("/api/transactions").json()[0]["id"] == txn["id"]
+    assert client.get("/api/history").json()["items"][0] == {
+        "id": "cash", "name": "Cash", "price_paise": None, "start": 1_00_000_00, "now": 99_500_00}
 
 
 def test_wrong_hash_missing_and_rejected(client):

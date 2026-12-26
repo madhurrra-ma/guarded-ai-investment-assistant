@@ -11,7 +11,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app import config, db as database, settings
+from app import config, db as database, history, settings
 from app.ai.client import ModelUnavailable, OllamaModel
 from app.assistant import Conversations, chat
 from app.policy.policy import reasons
@@ -126,6 +126,11 @@ def post_reader(body: ReaderBody, db=Depends(get_db), model=Depends(get_model)):
 def list_transactions(db=Depends(get_db)):
     ids = db.execute("SELECT id FROM transactions WHERE user_id=? ORDER BY rowid DESC LIMIT 50", (config.USER_ID,))
     return [show(db, config.USER_ID, row["id"]) for row in ids.fetchall()]
+
+
+@app.get("/api/history")
+def get_history(db=Depends(get_db)):
+    return history.read(db, config.USER_ID)
 
 
 @app.get("/api/transactions/{txn_id}")

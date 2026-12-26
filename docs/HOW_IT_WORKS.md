@@ -57,6 +57,11 @@ inside is still redacted, and a payee's name with a Cyrillic letter is still rec
 next to an action word, in English and Hinglish ("mat bhejna"), and blocks the transaction. It also blocks a payment
 when the message names someone else, such as "Riya Kapoor" when the saved payee is "Riya".
 
+**How do I know the History page is right?** It stores nothing of its own. `history.py` takes today's balances and undoes
+each executed transaction, newest first, to find the starting balances. The rule results are the ones saved when the
+decision was made, not worked out again, so a later change of your limits does not rewrite the past.
+`test_start_plus_every_change_is_now` checks the sums. It trusts the database: it cannot notice someone editing it.
+
 **Why whole paise?** Decimal fractions in computers are inexact. Whole numbers are not.
 
 **How do you stop two clicks paying twice?** `BEGIN IMMEDIATE` lets one writer in at a time, and an approval
