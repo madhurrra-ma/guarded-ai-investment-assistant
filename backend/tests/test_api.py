@@ -57,7 +57,7 @@ def test_wrong_hash_missing_and_rejected(client):
 
 @pytest.mark.parametrize("route", ["/api/chat", "/api/reader", "/api/transactions/x/approve",
                                   "/api/transactions/x/reject", "/api/settings", "/api/settings/renew",
-                                  "/api/settings/revoke", "/api/lab", "/api/transactions/x/cancel"])
+                                  "/api/settings/revoke", "/api/lab", "/api/compare", "/api/transactions/x/cancel"])
 def test_changes_need_the_csrf_token(client, route):
     assert client.post(route, json={}, headers={"X-CSRF-Token": "wrong"}).status_code == 403
 

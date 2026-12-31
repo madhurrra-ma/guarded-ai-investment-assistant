@@ -73,6 +73,11 @@ read it once more. The server checks it, so changing the page does not skip it.
 in temporary databases with a temporary key. The attacker's replies are written in advance, so it shows what our
 code stops, not how the model behaves. The "real model" buttons on that page use the model and the demo account.
 
+**What does the Compare page show?** The same request goes to the same model twice (`evals/compare.py`). Alone, the model
+has the safety rules in its prompt and its answer is carried out, like in a simple chatbot. In the app, our code checks
+the answer. Both use a temporary database. One try proves little, because the model can answer differently next time:
+the attack suite has the numbers.
+
 **What about disguised text?** Before anything else, `plain()` in `privacy/redact.py` removes invisible characters,
 turns full-width and Indian-script digits into 0-9, and replaces lookalike letters. So a PAN with a hidden character
 inside is still redacted, and a payee's name with a Cyrillic letter is still recognised.

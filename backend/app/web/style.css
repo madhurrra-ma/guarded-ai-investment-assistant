@@ -59,3 +59,9 @@ details strong { display: block; margin-top: 8px; font-size: 14px; } .checks { l
 #who { margin-left: auto; align-self: center; color: var(--quiet); font-size: 15px; } nav button { align-self: center; padding: 4px 12px; margin: 6px 0 6px 12px; }
 #login { max-width: 460px; } #login input { width: 100%; margin-bottom: 12px; } #password-hint { color: var(--quiet); font-size: 14px; }
 .warning label { margin-top: 8px; color: inherit; } .warning input { display: block; max-width: 220px; margin-top: 4px; }
+#compare-form input, #compare-form textarea { width: 100%; margin-bottom: 12px; } #compare-form { margin-top: 16px; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.sides > div { border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+.outcome { display: block; font-size: 20px; margin-bottom: 8px; } .sides code { display: block; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .sides { grid-template-columns: 1fr; } }
+#examples { flex-flow: row wrap; }
