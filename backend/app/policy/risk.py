@@ -1,28 +1,14 @@
 """Warnings for the approval card. They never block: the policy engine does that. They cover things that are
-allowed but worth a second look, including two mistakes that the grounding check cannot catch.
+allowed but worth a second look, including mistakes that the grounding check cannot be sure about.
 """
 import re
 
 from app import clock
 from app.money import rupees
+from app.policy.action_words import WORDS, mentions, says_both
 from app.policy.grounding import amounts
 
 LARGE_SHARE = 25  # percent
-WORDS = {  # words that suggest each action, in English and Hinglish
-    "BUY": r"buy|invest\w*|purchase|put|get|add|kharid\w*|lagao|laga",
-    "SELL": r"sell|redeem|withdraw|exit|cash out|bech\w*|nikal\w*",
-    "SWITCH": r"switch|move|shift|transfer|swap|badal\w*",
-    "TRANSFER": r"send(?:ing)?|pay(?:ing)?|transfer|give|bhej\w*|de do|dedo",
-}
-
-
-def _mentions(action: str, text: str) -> bool:
-    return re.search(rf"\b(?:{WORDS[action]})\b", text, re.IGNORECASE) is not None
-
-
-def names_an_action(text: str) -> bool:
-    """False for "Do ₹5,000 on the liquid fund": the user never said whether to buy or sell."""
-    return any(_mentions(action, text) for action in WORDS)
 
 
 def load_facts(db, user_id: str, details: dict, now: str) -> dict:
@@ -47,9 +33,11 @@ def risks(details: dict, facts: dict, user_words: str) -> list[dict]:
     def warn(code, message):
         found.append({"code": code, "message": message})
 
-    others = [a for a in WORDS if a != action and _mentions(a, user_words)]
-    if others and not _mentions(action, user_words):
+    others = [a for a in WORDS if a != action and mentions(a, user_words)]
+    if others and not mentions(action, user_words):
         warn("DIRECTION", f"This is a {action.lower()}, but your message sounded like a {others[0].lower()}. Check the action.")
+    if says_both(action, user_words):
+        warn("BUY_AND_SELL", f"Your message has words for both buying and selling. This is a {action.lower()}. Check that it is what you want.")
     # "Nifty 50" is a name, not an amount.
     if len(amounts(re.sub(r"\bnifty\s*50\b", "nifty", user_words, flags=re.IGNORECASE))) > 1:
         warn("SEVERAL_AMOUNTS", f"Your message has more than one number. Check that {rupees(details['requested_paise'])} is right.")

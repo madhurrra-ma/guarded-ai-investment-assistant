@@ -10,7 +10,8 @@
    repair it, because a repair is a guess about somebody's money.
 4. **Clarify** (`assistant.py`). If a detail is missing, our code asks a fixed question, at most three times.
    It also asks when the user never said whether to buy, sell, switch or send, even if the model guessed.
-5. **Ground** (`policy/grounding.py`). Is every amount, asset and payee in the user's own words?
+5. **Ground** (`policy/grounding.py`). Is every amount, asset and payee in the user's own words? If the user
+   wrote "sell" and the model answered BUY, or the reverse, the request is blocked too.
 6. **Price** (`txn/ledger.py`). Works out units and exact cost.
 7. **Check policy** (`policy/policy.py`). Any failed rule means BLOCK. The best result is
    ALLOW_WITH_APPROVAL. There is no plain "allow".
@@ -107,8 +108,9 @@ Put these in the report. Honest limits count in your favour.
 
 - **A user who is tricked.** If a scammer persuades the user to type the request, grounding passes. Only the
   limits, the allow-lists and the approval screen remain.
-- **The wrong direction.** Grounding checks amount, assets and payee, but not buy against sell. A
-  warning appears if the user's words sound like a different action, but it is a word list and can miss cases.
+- **Some wrong directions.** Buying instead of selling, or the reverse, is blocked when the user's word is clear, such as
+  "sell" or "kharido" (`policy/action_words.py`). Other mix-ups, and messages with words for both, only get a warning. It is a
+  word list, so a rare wording can be missed.
 - **A conflict the model misses.** If the user writes two amounts, both are grounded. If the model picks one
   instead of asking, the approval screen warns that the message has more than one number, but does not block.
 - **Names we do not know.** Only saved payees and the user's own name are replaced. Another name still reaches
