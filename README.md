@@ -6,8 +6,8 @@ You type a request such as "Move ₹20,000 from my liquid fund into the Nifty in
 laptop turns it into a form. Ordinary code then checks the form against your rules, shows you the exact details, and
 executes nothing until you approve.
 
-This is a paper-trading project: all money, prices, people and account numbers are invented. It was made by two students
-for the Annuity Winter Capstone 2026 of The Finance Club, Track A (Markets).
+This is a paper-trading project: all money, prices, people and account numbers are invented. It was made for
+the Annuity Winter Capstone 2026 of The Finance Club, Track A (Markets).
 
 ![The approval screen: what the user typed next to what the AI received, the steps of the request, and the exact details to approve](docs/images/assistant.png)
 
