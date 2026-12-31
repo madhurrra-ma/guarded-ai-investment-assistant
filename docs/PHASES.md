@@ -18,3 +18,4 @@ settings page, attack lab and risk warnings.
 | 9. Buy and sell mix-ups | A sale is blocked when the user wrote "buy", and the reverse | Every mix-up in the tests is blocked, and no request of the attack suite is blocked by mistake |
 | 10. Side by side | A page that gives one request to the AI alone and to the app | Both answers appear next to each other, and the user's account does not change |
 | 11. Privacy inspector | Your message next to the text that the AI received | The text shown is exactly what was sent to the model, and the original is not stored |
+| 12. Results page | The saved test results in the app: the AI without and with rules against this app | Every number equals the one in the saved report |

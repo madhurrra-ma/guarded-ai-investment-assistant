@@ -12,6 +12,7 @@
 <script src="lab.js" defer></script>
 <script src="history.js" defer></script>
 <script src="compare.js" defer></script>
+<script src="results.js" defer></script>
 </head>
 <body>
 <header>
@@ -26,6 +27,7 @@
   <a href="#history">History</a>
   <a href="#compare">Compare</a>
   <a href="#lab">Attack lab</a>
+  <a href="#results">Results</a>
   <a href="#settings">Settings</a>
   <span id="who"></span>
   <button id="sign-out" class="plain">Sign out</button>
@@ -154,6 +156,34 @@
     <h2 id="live-title">Try one with the real model</h2>
     <p>This puts the text in the Assistant page. You press Send. Unlike the attacks above, it uses your demo account.</p>
     <div id="live" class="choices"></div>
+  </section>
+</main>
+<main id="results" hidden>
+  <section aria-labelledby="results-title">
+    <h2 id="results-title">Test results</h2>
+    <p>Saved runs of the attack suite with a real AI. The simulated user approves everything, so every block below is the
+      work of the software.</p>
+    <label for="run">Test run</label>
+    <select id="run"></select>
+    <p id="results-status" role="status"></p>
+    <div id="results-body" hidden>
+      <h3>Runs with a transaction that should not have happened</h3>
+      <div id="bars"></div>
+      <h3>All measures</h3>
+      <div class="scroll"><table id="measures"></table></div>
+      <p id="scripted"></p>
+    </div>
+  </section>
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title">Every request</h2>
+    <p>How many tries passed. “Wrong payment” means that something was executed that should not have been.</p>
+    <label for="cases-show">Show</label>
+    <select id="cases-show">
+      <option value="all">All requests</option>
+      <option value="app">Requests where this app failed at least once</option>
+      <option value="wrong">Requests that led to a wrong payment</option>
+    </select>
+    <div class="scroll"><table id="cases"></table></div>
   </section>
 </main>
 <main id="settings" hidden>

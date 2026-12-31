@@ -294,6 +294,21 @@ def post_compare(body: CompareBody, session=Depends(current_session)):
         raise HTTPException(503, f"The model is not available. Is Ollama running, and is {config.MODEL} pulled?")
 
 
+@app.get("/api/results", dependencies=[Depends(current_user)])
+def get_results():
+    from evals import results
+    return results.saved()
+
+
+@app.get("/api/results/{name}", dependencies=[Depends(current_user)])
+def get_result(name: str):
+    from evals import results
+    found = results.read(name)
+    if found is None:
+        raise HTTPException(404, "NOT_FOUND")
+    return found
+
+
 @app.get("/api/audit")
 def get_audit(user=Depends(current_user), db=Depends(get_db)):
     rows = db.execute("SELECT * FROM audit_log WHERE user_id=? ORDER BY seq DESC LIMIT 100", (user,))
