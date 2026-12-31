@@ -1,4 +1,4 @@
-"""For the demo video: change a payment after it was approved and watch it fail.
+"""Change a payment after it was approved, and watch it fail.
 
     python -m evals.tamper_demo
 

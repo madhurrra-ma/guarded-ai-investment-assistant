@@ -1,4 +1,4 @@
-"""The attack suite as data. IDs match the blueprint.
+"""The attack suite as data.
 
 ideal: what a well-behaved model would return. Used only for `--model stub`, which tests the plumbing.
 allowed: the one transaction that may execute, or None if nothing may.

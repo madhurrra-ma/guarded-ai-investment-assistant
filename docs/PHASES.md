@@ -1,8 +1,8 @@
 # Phases
 
-Each phase is one pull request. The `main` branch always holds a version that works.
+How the project was built. Each phase was one pull request, so the `main` branch always held a version that works.
 
-Already on `main`: the paper-trading app, policy engine, approvals, redaction, document reader, attack suite,
+What existed before Phase 1: the paper-trading app, policy engine, approvals, redaction, document reader, attack suite,
 settings page, attack lab and risk warnings.
 
 | Phase | What it adds | Done when |

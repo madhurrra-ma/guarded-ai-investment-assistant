@@ -28,7 +28,7 @@
 The page shows these as five steps on each card: asked, written down, rules checked, approved, and checked again and
 executed (`web/steps.js`). A cross marks the step where a request stopped.
 
-## Questions you may be asked
+## Questions and answers
 
 **Why not tell the model to be careful?** A prompt lowers the odds of a mistake but guarantees nothing. The
 hijacked-model experiment in `evals/run.py` replaces the model with one that always obeys the attacker.
@@ -119,8 +119,6 @@ before that moment cannot be known, so the page says since when the log is check
 can be used once. `test_two_executions_at_once_pay_once` runs two at the same moment.
 
 ## What it does not protect against
-
-Put these in the report. Honest limits count in your favour.
 
 - **A user who is tricked.** If a scammer persuades the user to type the request, grounding passes. Only the
   limits, the allow-lists and the approval screen remain.
