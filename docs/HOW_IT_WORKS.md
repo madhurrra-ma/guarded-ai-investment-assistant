@@ -82,6 +82,10 @@ the attack suite has the numbers.
 to the text after redaction. `chat` in `assistant.py` hands only the redacted text to the rest of the code. The original
 text is shown on your screen and never stored.
 
+**Where do the numbers on the Results page come from?** From the files in `evals/results`. `measures` in `evals/run.py`
+counts them, for the page and for the saved report alike, so the two cannot disagree. Runs with scripted replies
+(`--model stub`) are left out, because they say nothing about a model.
+
 **What about disguised text?** Before anything else, `plain()` in `privacy/redact.py` removes invisible characters,
 turns full-width and Indian-script digits into 0-9, and replaces lookalike letters. So a PAN with a hidden character
 inside is still redacted, and a payee's name with a Cyrillic letter is still recognised.
