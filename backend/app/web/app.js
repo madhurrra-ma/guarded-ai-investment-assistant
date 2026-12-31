@@ -59,6 +59,24 @@ function say(text, who = "assistant") {
   return node;
 }
 
+// What the user typed next to what the model received. Hidden details are marked.
+function inspector(typed, received, alsoSent) {
+  const marked = (text) => text.split(/(PAYEE_\d+|\[[A-Z]+\])/).map((part, i) => i % 2 ? make("mark", part) : part);
+  const hidden = marked(received).length > 1;
+  const box = make("details", undefined, "inspector");
+  const sides = make("div", undefined, "sides");
+  for (const [title, content] of [["You typed", [typed]], ["The AI received", marked(received)]]) {
+    const side = make("div");
+    const text = make("p", undefined, "exact");
+    text.append(...content);
+    side.append(make("strong", title), text);
+    sides.append(side);
+  }
+  box.append(make("summary", hidden ? "Private details were hidden from the AI" : "What the AI received"), sides,
+    make("p", alsoSent + " We hide names of saved payees, your own name, and numbers such as PAN and phone. Other names are not hidden.", "note"));
+  return box;
+}
+
 function details(rows) {
   const list = make("dl");
   for (const row of rows) {
@@ -198,13 +216,15 @@ $("chat-form").onsubmit = async (event) => {
   const text = $("message").value.trim();
   if (!text) return;
   $("message").value = "";
-  say(text, "user");
+  const mine = say(text, "user");
   const waiting = say("Thinking…");
   button.disabled = true;
   try {
     const reply = await api("chat", { message: text, conversation_id: conversation });
     conversation = reply.conversation_id || null;
     waiting.remove();
+    mine.after(inspector(text, reply.ai_received,
+      "The AI also gets our fixed instructions, the list of assets and the labels of your payees, never their names."));
     if (reply.kind === "pending") approvalCard(reply);
     else if (reply.kind === "blocked") blockedCard(reply);
     else say(reply.message);
@@ -224,7 +244,8 @@ $("reader-form").onsubmit = async (event) => {
   $("summary").replaceChildren(make("p", "Reading…"));
   try {
     const reply = await api("reader", { text: $("document").value });
-    $("summary").replaceChildren(make("p", reply.summary));
+    $("summary").replaceChildren(make("p", reply.summary), inspector($("document").value, reply.ai_received,
+      "The AI also gets one fixed instruction: to summarise."));
     if (reply.suspicious) $("summary").prepend(make("p",
       "This document seems to contain instructions for the assistant. They cannot start a transaction.", "warning"));
   } catch (error) {
