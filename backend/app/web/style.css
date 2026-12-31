@@ -72,5 +72,14 @@ details strong { display: block; margin-top: 8px; font-size: 14px; } .checks { l
 .track { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--line); } .track span { font-weight: 600; }
 .bar { height: 20px; background: var(--main); border-radius: 0 4px 4px 0; } .bar-row:hover .bar { opacity: .85; }
 #measures td:not(:first-child), #cases td:not(:first-child) { min-width: 125px; }
+select { max-width: 100%; }
 .asked { display: block; font-size: 13px; color: var(--quiet); overflow-wrap: anywhere; } .wrong { display: block; font-size: 13px; }
 @media (max-width: 700px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 12px 0; padding: 0; font-size: 13px; line-height: 1.3; }
+.steps li { position: relative; border: 0; padding: 0 4px; text-align: center; color: var(--ink); }
+.steps li + li::before { content: ""; position: absolute; top: 11px; right: calc(50% + 14px); width: calc(100% - 28px); height: 2px; background: var(--main); }
+.steps li.later::before { background: var(--line); }
+.steps .mark { display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto 4px; border-radius: 50%; border: 2px solid var(--main); color: var(--main); font-size: 13px; font-weight: 700; }
+.steps .done .mark { background: var(--main); color: #fff; } .steps .stopped, .steps .stopped .mark { color: var(--bad); font-weight: 600; } .steps .stopped .mark { border-color: var(--bad); }
+.steps .now { font-weight: 600; } .steps .later { color: var(--quiet); } .steps .later .mark { border-color: var(--line); }
+@media (max-width: 500px) { .steps { font-size: 11px; } }

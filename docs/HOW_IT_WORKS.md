@@ -25,6 +25,9 @@
 10. **Execute** (`txn/execute.py`). Takes only a transaction ID. It checks the signature, expiry, price and
     policy again, then moves the money and uses up the approval in one database transaction.
 
+The page shows these as five steps on each card: asked, written down, rules checked, approved, and checked again and
+executed (`web/steps.js`). A cross marks the step where a request stopped.
+
 ## Questions you may be asked
 
 **Why not tell the model to be careful?** A prompt lowers the odds of a mistake but guarantees nothing. The

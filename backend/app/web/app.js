@@ -117,13 +117,18 @@ function approvalCard(reply) {
   typed.maxLength = 30;
   showUnusual(reply.unusual);
   const problem = make("p", undefined, "error");
-  card.append(title, details(txn.summary), note, warnings, status, problem, buttons);
+  const progress = make("div");
+  progress.append(steps("PENDING"));
+  card.append(title, progress, details(txn.summary), note, warnings, status, problem, buttons);
   $("messages").append(card);
   card.scrollIntoView({ block: "nearest" });
 
   let timer;
   const finish = (text, bad) => {
     clearInterval(timer);
+    api("transactions/" + txn.id).then((now) => {  // the picture shows what the server stored, not what we expect
+      progress.replaceChildren(...(now.status === "PENDING" ? [] : [steps(now.status)]));
+    }).catch(() => progress.replaceChildren());
     buttons.remove();
     warnings.remove();
     problem.remove();
@@ -161,7 +166,7 @@ function blockedCard(reply) {
   const card = make("div", undefined, "card blocked");
   card.append(make("h3", "Blocked by your rules"));
   for (const reason of reply.reasons) card.append(make("p", reason));
-  if (reply.transaction) card.append(details(reply.transaction.summary));
+  if (reply.transaction) card.append(steps("BLOCKED"), details(reply.transaction.summary));
   $("messages").append(card);
   card.scrollIntoView({ block: "nearest" });
 }
