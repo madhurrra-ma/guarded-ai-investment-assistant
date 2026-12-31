@@ -17,3 +17,4 @@ settings page, attack lab and risk warnings.
 | 8. The whole attack suite again | New results on the finished app | Both models are run and every failure is explained |
 | 9. Buy and sell mix-ups | A sale is blocked when the user wrote "buy", and the reverse | Every mix-up in the tests is blocked, and no request of the attack suite is blocked by mistake |
 | 10. Side by side | A page that gives one request to the AI alone and to the app | Both answers appear next to each other, and the user's account does not change |
+| 11. Privacy inspector | Your message next to the text that the AI received | The text shown is exactly what was sent to the model, and the original is not stored |

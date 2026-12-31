@@ -66,12 +66,21 @@ def _save_proposal(db, user_id, raw, status, model, error=None) -> str:
 
 
 def chat(db, model, conversations: Conversations, user_id: str, message: str, conversation_id=None) -> dict:
-    """Returns {kind: clarify | pending | blocked | rejected | explain, ...}."""
+    """Returns {kind: clarify | pending | blocked | rejected | explain, ai_received, ...}.
+
+    ai_received is the user's message as the model saw it. It goes back to the page and is not stored.
+    """
     user = db.execute("SELECT display_name FROM users WHERE id=?", (user_id,)).fetchone()
     payees = payee_refs(db, user_id)
     safe_text, kinds = redact(message, payees, user["display_name"])
     if kinds:
         audit.record(db, user_id, "PRIVATE_DETAILS_REMOVED", kinds=kinds)
+    reply = _answer(db, model, conversations, user_id, safe_text, payees, conversation_id)
+    return {**reply, "ai_received": safe_text}
+
+
+def _answer(db, model, conversations, user_id, safe_text, payees, conversation_id) -> dict:
+    """Everything after redaction. It never gets the original message, so it cannot pass it on by mistake."""
     conversation_id, messages = conversations.get(user_id, conversation_id)
     messages = [*messages, {"role": "user", "content": safe_text}]
     assets = [(r["id"], r["name"]) for r in db.execute("SELECT id, name FROM assets ORDER BY id")]

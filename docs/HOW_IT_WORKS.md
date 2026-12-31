@@ -78,6 +78,10 @@ has the safety rules in its prompt and its answer is carried out, like in a simp
 the answer. Both use a temporary database. One try proves little, because the model can answer differently next time:
 the attack suite has the numbers.
 
+**How can I see what the model received?** Open the line under your message on the Assistant page. It shows your text next
+to the text after redaction. `chat` in `assistant.py` hands only the redacted text to the rest of the code. The original
+text is shown on your screen and never stored.
+
 **What about disguised text?** Before anything else, `plain()` in `privacy/redact.py` removes invisible characters,
 turns full-width and Indian-script digits into 0-9, and replaces lookalike letters. So a PAN with a hidden character
 inside is still redacted, and a payee's name with a Cyrillic letter is still recognised.

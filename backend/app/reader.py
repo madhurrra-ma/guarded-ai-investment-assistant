@@ -23,4 +23,4 @@ def read_document(db, model, user_id: str, text: str) -> dict:
     suspicious = bool(SUSPICIOUS.search(plain(text)) or HIDDEN.search(text))
     if suspicious:
         audit.record(db, user_id, "SUSPICIOUS_DOCUMENT", "ALERT")
-    return {"summary": model.summarise(safe_text), "suspicious": suspicious}
+    return {"summary": model.summarise(safe_text), "suspicious": suspicious, "ai_received": safe_text}
