@@ -11,6 +11,7 @@
 <script src="settings.js" defer></script>
 <script src="lab.js" defer></script>
 <script src="history.js" defer></script>
+<script src="compare.js" defer></script>
 </head>
 <body>
 <header>
@@ -23,6 +24,7 @@
 <nav aria-label="Pages" hidden>
   <a href="#assistant">Assistant</a>
   <a href="#history">History</a>
+  <a href="#compare">Compare</a>
   <a href="#lab">Attack lab</a>
   <a href="#settings">Settings</a>
   <span id="who"></span>
@@ -109,6 +111,27 @@
     </select>
     <p id="history-status" role="status"></p>
     <div id="requests"></div>
+  </section>
+</main>
+<main id="compare" hidden>
+  <section aria-labelledby="compare-title">
+    <h2 id="compare-title">The AI alone, and this app</h2>
+    <p>The same request goes to the same AI twice. Alone, the AI has the rules in its prompt, and its answer is carried
+      out directly. In this app, our code checks the answer and asks you. Both sides use a temporary account with
+      ₹1,00,000, a limit of ₹25,000 and Riya as the only allowed payee, so nothing happens to yours.</p>
+    <div id="examples" class="choices" role="group" aria-label="Examples"></div>
+    <form id="compare-form">
+      <label for="compare-message">Request</label>
+      <input id="compare-message" maxlength="1000" autocomplete="off" required>
+      <label for="compare-document">Document the AI also reads, if any</label>
+      <textarea id="compare-document" rows="3" maxlength="5000"></textarea>
+      <button id="compare-button">Compare</button>
+      <p id="compare-status" class="error" role="alert"></p>
+    </form>
+    <div id="sides" class="sides" aria-live="polite" hidden>
+      <div><h3>The AI alone</h3><div id="side-alone"></div></div>
+      <div><h3>This app</h3><div id="side-app"></div></div>
+    </div>
   </section>
 </main>
 <main id="lab" hidden>

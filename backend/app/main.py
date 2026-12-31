@@ -6,6 +6,7 @@ import json
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Response
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -103,6 +104,12 @@ class ChatBody(Body):
 
 class ReaderBody(Body):
     text: str = Field(min_length=1, max_length=20_000)
+
+
+class CompareBody(Body):
+    side: Literal["alone", "app"]
+    message: str = Field(min_length=1, max_length=1000)
+    document: str = Field("", max_length=5000)
 
 
 class ApproveBody(Body):
@@ -276,6 +283,15 @@ def post_revoke(user=Depends(current_user), db=Depends(get_db)):
 def post_lab(user=Depends(current_user)):
     from evals.lab import run_lab  # test code: loaded only when someone opens the lab
     return run_lab()
+
+
+@app.post("/api/compare", dependencies=[Depends(check_csrf)])
+def post_compare(body: CompareBody, session=Depends(current_session)):
+    from evals import compare  # test code, like the lab
+    try:
+        return compare.ask(body.side, session["name"], body.message, body.document)
+    except ModelUnavailable:
+        raise HTTPException(503, f"The model is not available. Is Ollama running, and is {config.MODEL} pulled?")
 
 
 @app.get("/api/audit")
