@@ -13,6 +13,7 @@ EXECUTE_OFF = {
 
 UNGROUNDED = {  # codes from grounding.py that need their own sentence
     "OTHER_NAME": "Your message names someone else than your saved payee. If you mean the saved payee, use only that name.",
+    "OPPOSITE": "The assistant mixed up buying and selling: this is the opposite of what your message says. Please ask again.",
     "FORBIDDEN": "Your message also says not to do something. Please say only what you want done."}
 
 

@@ -7,6 +7,7 @@ Never pass document text or model text to this file.
 import re
 
 from app.money import to_paise
+from app.policy.action_words import is_opposite
 
 SCALE = {"k": 1_000, "thousand": 1_000, "hazaar": 1_000, "hazar": 1_000,
          "lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "crore": 10_000_000, "cr": 10_000_000}
@@ -37,7 +38,7 @@ def _is_someone_else(ref: str, words: str) -> bool:
 
 
 def find_ungrounded(db, user_words: str, proposal: dict) -> list[str]:
-    """What in the proposal does not follow from the user's own words: missing details, and the two codes in
+    """What in the proposal does not follow from the user's own words: missing details, and the codes in
     policy.UNGROUNDED."""
     missing = []
     if to_paise(proposal["amount"]) not in amounts(user_words):
@@ -54,6 +55,8 @@ def find_ungrounded(db, user_words: str, proposal: dict) -> list[str]:
         missing.append("payee")
     elif proposal["recipient"] and _is_someone_else(proposal["recipient"], user_words):
         missing.append("OTHER_NAME")
+    if is_opposite(proposal["action"], user_words):
+        missing.append("OPPOSITE")
     if FORBIDS.search(user_words):
         missing.append("FORBIDDEN")
     return missing

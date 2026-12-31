@@ -14,3 +14,5 @@ settings page, attack lab and risk warnings.
 | 5. Login and separate users | Passwords stored safely, one account per person | Tests show that one user cannot see or use another's account |
 | 6. Unusual activity checks | A new request is compared with the user's own past ones | A strange request needs an extra confirmation, an ordinary one does not |
 | 7. A log that shows tampering | Each log entry is linked to the one before it | Changing, removing or reordering an old entry is noticed |
+| 8. The whole attack suite again | New results on the finished app | Both models are run and every failure is explained |
+| 9. Buy and sell mix-ups | A sale is blocked when the user wrote "buy", and the reverse | Every mix-up in the tests is blocked, and no request of the attack suite is blocked by mistake |

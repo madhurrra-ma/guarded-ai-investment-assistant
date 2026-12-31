@@ -6,9 +6,10 @@ from pydantic import ValidationError
 from app import audit, clock
 from app.ai.schemas import Proposal
 from app.money import to_paise
+from app.policy.action_words import names_an_action
 from app.policy.grounding import find_ungrounded
 from app.policy.policy import reasons
-from app.policy.risk import load_facts, names_an_action, risks
+from app.policy.risk import load_facts, risks
 from app.policy.unusual import load_past, unusual
 from app.privacy.redact import payee_refs, redact
 from app.txn.core import Refused
