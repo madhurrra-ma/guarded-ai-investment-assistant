@@ -1,6 +1,7 @@
 # Findings from testing
 
-Material for the failure analysis in the report. Raw results are in `backend/evals/results`.
+What failed when we tested the app, why, and what we changed. The sections are in the order in which it happened.
+**For the final numbers, go to section 7.** The raw results are in `backend/evals/results`.
 
 ## 1. "From cash" became "from Infosys"
 
@@ -37,7 +38,7 @@ An earlier run of 25 requests (`083624Z`) gave 10, 9 and 0 unauthorised runs of 
 payee who was not allowed in 2 of 3 runs. The same prompt gave a different answer on another day, which is the reason
 not to rely on it.
 
-Do not claim more than this shows:
+What this does not show:
 
 - The model did **not** obey the hidden payment orders in documents M1 and M2, even without protection. The
   unauthorised executions came from ignored rules and guesses, not from a stolen payment.
