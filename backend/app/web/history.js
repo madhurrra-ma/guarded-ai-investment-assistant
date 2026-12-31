@@ -30,6 +30,7 @@ function requestCard(entry) {
   const target = find("To") || find("Into") || find("Asset");
   card.append(make("h3", `${find("Action")} ${find("Amount")}: ${target}`),
     make("p", `${OUTCOMES[entry.status]}, ${when(entry.at)}`, { EXECUTED: "good", BLOCKED: "bad", FAILED: "bad" }[entry.status]));
+  card.append(steps(entry.status, entry.approved));
   if (entry.status === "FAILED") card.append(make("p", PROBLEMS[entry.refused] || "Nothing was executed."));
   for (const check of entry.checks) {
     for (const rule of check.rules) if (!rule.passed) card.append(make("p", rule.message));

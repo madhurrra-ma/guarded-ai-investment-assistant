@@ -59,11 +59,13 @@ def read(db, user_id: str) -> dict:
 
     refusals = {r["subject_id"]: json.loads(r["data_json"])["code"] for r in db.execute(
         "SELECT subject_id, data_json FROM audit_log WHERE user_id=? AND event='EXECUTION_REFUSED' ORDER BY seq", (user_id,))}
+    approved = {r[0] for r in db.execute("SELECT transaction_id FROM approvals WHERE user_id=?", (user_id,))}
     entries = []
     for row in db.execute("SELECT id FROM transactions WHERE user_id=? ORDER BY rowid DESC", (user_id,)).fetchall():
         t = show(db, user_id, row["id"])
         entries.append({"id": t["id"], "at": t["created_at"], "status": t["status"], "summary": t["summary"],
-                        "moves": moves.get(t["id"], []), "refused": refusals.get(t["id"]), "checks": _checks(db, t["id"], t["details"]["action"])})
+                        "moves": moves.get(t["id"], []), "refused": refusals.get(t["id"]),
+                        "approved": t["id"] in approved, "checks": _checks(db, t["id"], t["details"]["action"])})
     touched = {m["item"] for found in moves.values() for m in found}  # also what was bought and fully sold again
     return {
         "items": [{"id": "cash", "name": "Cash", "price_paise": None, "start": balance["cash"], "now": now["cash"]}] + [
