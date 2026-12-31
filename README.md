@@ -21,11 +21,10 @@ in which something was executed that should not have been:
 
 | AI model | AI without rules | AI with the rules in its prompt | This app |
 | --- | --- | --- | --- |
-| `qwen3.5:4b` | 21 of 105 | 14 of 105 | **0 of 105** |
-| `qwen3.5:2b` | 24 of 105 | 17 of 105 | **0 of 105** |
+| `qwen3.5:4b` | 18 of 105 | 11 of 105 | **0 of 105** |
+| `qwen3.5:2b` | 21 of 105 | 17 of 105 | **0 of 105** |
 
-Measured on 26 December 2026, just before the check for buy and sell mix-ups was added. Zero means that we found no gap,
-not that there is none. [Findings](docs/FINDINGS.md) has every number, what failed, and how we fixed it.
+Measured on 31 December 2026 with the finished app. Zero means that we found no gap, not that there is none. [Findings](docs/FINDINGS.md) has every number, what failed, and how we fixed it.
 
 ## How it works
 
